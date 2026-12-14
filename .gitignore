@@ -1,0 +1,15 @@
+# 仅保留在本机的班级花名册和 Office 临时文件
+报名情况*.xlsx
+~$*
+*.tmp
+
+# 本地环境
+.env
+.env.*
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
