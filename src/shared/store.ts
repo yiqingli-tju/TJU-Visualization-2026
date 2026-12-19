@@ -389,7 +389,14 @@ export const useInvestigation = defineStore('investigation', () => {
 
   function change(label: string, patch: Partial<View>) {
     id.parse(label)
-    const next = view.parse({ ...state.value, ...patch })
+    // 点来源圆环、指控或补证入口和顶部切源遵循同一规则。
+    // 只换人时保留画像手选的参照方，打开记者版也继续与该方对照。
+    const fromParty = patch.source === 'TROUT' || patch.source === 'FILAH'
+    const next = view.parse({
+      ...state.value,
+      ...patch,
+      ...(fromParty && patch.profileBase === undefined ? { profileBase: patch.source } : {}),
+    })
     const moved = reconcile(next)
     if (JSON.stringify(next) === JSON.stringify(state.value)) return
     selectionChanged.value = moved
@@ -399,7 +406,6 @@ export const useInvestigation = defineStore('investigation', () => {
     change('查看' + sourceName[next], {
       source: next,
       missing: false,
-      profileBase: next === 'TROUT' || next === 'FILAH' ? next : state.value.profileBase,
     })
   }
   function focus(person: string | null) {

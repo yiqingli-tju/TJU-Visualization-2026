@@ -47,11 +47,10 @@ function move(delta: number) {
   const n = (offset.value + delta + rows.length) % rows.length
   showMissing([rows[n], ...rows.filter((_, i) => i !== n)])
 }
-function choose(name: string, source: Source = s.state.source) {
-  s.change('核查 ' + name + ' · ' + sourceName[source], {
+function choose(name: string, source?: Source) {
+  s.change('核查 ' + name + ' · ' + sourceName[source ?? s.state.source], {
     focus: name,
-    source,
-    profileBase: source === 'TROUT' || source === 'FILAH' ? source : party.value,
+    ...(source ? { source } : {}),
     missing: false,
     search: '',
     recordId: null,
