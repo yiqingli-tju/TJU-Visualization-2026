@@ -1,0 +1,57 @@
+# 每个合并请求和 main 上的提交都跑一遍全部检查。任何一步失败，合并请求会显示红叉。
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 清洗脚本回归测试
+        run: python -B -m unittest discover -s tests -v
+
+      - name: 清洗结果可复现（重新生成后与仓库中的文件一致）
+        run: |
+          python -B scripts/clean_mc2.py
+          git diff --exit-code -- data/clean
+
+      - name: 独立复算名单与来源
+        run: python -B proposals/2025-mc2/verify.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: 单元测试、类型检查与离线构建
+        run: npm run verify
+
+      - name: 安装浏览器
+        run: npx playwright install --with-deps chromium
+
+      - name: 离线浏览器验收
+        run: npm run test:ui
+
+      - name: 上传失败截图
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore

@@ -1,14 +1,32 @@
 import { getStances, getTrips, getVisits, millis } from './data'
 import type { Query, Stance } from './types'
 
+/**
+ * 统计口径。四个维度都是分析者的选择，没有唯一正确答案，见 multiverse。
+ * seafood 与 memberEqual 可省略，省略时等于 'exclude' 与 false，即原有默认口径。
+ */
 export interface ScoreOptions {
+  /** record：每条参与关系等权；meeting：同人、同场、同行业先求均值，再让各组等权。 */
   weighting: 'record' | 'meeting'
+  /** 可负担住房议题被标为渔船行业，理由多涉及住房与旅游短租。true 时两个行业都不计入。 */
   excludeHousing: boolean
+  /** 海鲜节同时标注旅游与小渔船。exclude 单列为混合不计入；both 同一条同时计入两个行业。 */
+  seafood?: 'exclude' | 'both'
+  /** true 时先求每位委员各行业均值，只保留两行业都有有效值的委员，再对个人分差等权平均。 */
+  memberEqual?: boolean
+}
+export type FullScoreOptions = Required<ScoreOptions>
+export const defaultScoreOptions: FullScoreOptions = {
+  weighting: 'record',
+  excludeHousing: false,
+  seafood: 'exclude',
+  memberEqual: false,
 }
 
 export interface SectorScore {
   mean: number | null
   count: number
+  /** 计权组数。memberEqual 时为纳入的委员人数。 */
   groups: number
   ids: string[]
 }
@@ -17,11 +35,16 @@ export interface Score {
   gap: number | null
   tourism: SectorScore
   fishing: SectorScore
+  /** 纳入分差的参与关系，去重后按旅游、渔业顺序排列。 */
   ids: string[]
+  /** 两个行业都有有效值的委员。memberEqual 时只有这些人进入分差。 */
+  comparable: string[]
   mixed: number
   unlabelled: number
   missingSentiment: number
   excludedHousing: number
+  /** seafood 为 both 时同时计入两个行业的海鲜节记录数。 */
+  seafoodBoth: number
 }
 
 // 合并两方或补回记录时，同一源边只能进入分母一次。
@@ -31,44 +54,141 @@ function memberRows(rows: readonly Stance[]) {
   ]
 }
 
-function sectorScore(
-  rows: readonly Stance[],
-  sector: 'tourism' | 'fishing',
-  options: ScoreOptions,
-): SectorScore {
-  const groups = new Map<string, { sum: number; count: number }>()
-  const ids: string[] = []
+function inSector(row: Stance, sector: 'tourism' | 'fishing', o: FullScoreOptions) {
+  if (row.sentiment === null) return false
+  if (o.excludeHousing && row.topic_affordable_housing) return false
+  if (row.sector === sector) return true
+  return o.seafood === 'both' && row.sector === 'mixed' && row.topic_seafood_festival
+}
+
+type Group = { person: string; sum: number; count: number }
+function collect(rows: readonly Stance[], sector: 'tourism' | 'fishing', o: FullScoreOptions) {
+  const groups = new Map<string, Group>()
+  const records: { id: string; person: string }[] = []
   for (const row of rows) {
-    if (row.sector !== sector || row.sentiment === null) continue
-    if (options.excludeHousing && row.topic_affordable_housing) continue
-    ids.push(row.stance_id)
+    if (!inSector(row, sector, o)) continue
+    records.push({ id: row.stance_id, person: row.participant })
     // 两个行业分别计算，同一委员同场的两种行业不会相互抵消。
-    const key =
-      options.weighting === 'record' ? row.stance_id : JSON.stringify([row.participant, row.meeting_no])
-    const group = groups.get(key) ?? { sum: 0, count: 0 }
-    group.sum += row.sentiment
+    const key = o.weighting === 'record' ? row.stance_id : JSON.stringify([row.participant, row.meeting_no])
+    const group = groups.get(key) ?? { person: row.participant, sum: 0, count: 0 }
+    group.sum += row.sentiment!
     group.count++
     groups.set(key, group)
   }
-  let sum = 0
-  for (const group of groups.values()) sum += group.sum / group.count
-  return { mean: groups.size ? sum / groups.size : null, count: ids.length, groups: groups.size, ids }
+  return { groups: [...groups.values()], records }
+}
+
+const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
+
+function personMeans(groups: Group[]) {
+  const byPerson = new Map<string, number[]>()
+  for (const g of groups) byPerson.set(g.person, [...(byPerson.get(g.person) ?? []), g.sum / g.count])
+  return new Map([...byPerson].map(([p, means]) => [p, average(means)!]))
 }
 
 /** 分差为旅游均分减渔业均分。缺分是独立标记，可能同时缺行业标签。 */
 export function score(rows: readonly Stance[], options: ScoreOptions): Score {
+  const o: FullScoreOptions = { ...defaultScoreOptions, ...options }
   const members = memberRows(rows)
-  const tourism = sectorScore(members, 'tourism', options)
-  const fishing = sectorScore(members, 'fishing', options)
+  const t = collect(members, 'tourism', o)
+  const f = collect(members, 'fishing', o)
+  const tp = personMeans(t.groups)
+  const fp = personMeans(f.groups)
+  const comparable = [...tp.keys()].filter((p) => fp.has(p)).sort()
+
+  let tourism: SectorScore
+  let fishing: SectorScore
+  if (o.memberEqual) {
+    const keep = new Set(comparable)
+    const side = (means: Map<string, number>, records: typeof t.records): SectorScore => {
+      const ids = records.filter((r) => keep.has(r.person)).map((r) => r.id)
+      return { mean: average(comparable.map((p) => means.get(p)!)), count: ids.length, groups: keep.size, ids }
+    }
+    tourism = side(tp, t.records)
+    fishing = side(fp, f.records)
+  } else {
+    const side = (c: typeof t): SectorScore => ({
+      mean: average(c.groups.map((g) => g.sum / g.count)),
+      count: c.records.length,
+      groups: c.groups.length,
+      ids: c.records.map((r) => r.id),
+    })
+    tourism = side(t)
+    fishing = side(f)
+  }
   return {
     gap: tourism.mean === null || fishing.mean === null ? null : tourism.mean - fishing.mean,
     tourism,
     fishing,
-    ids: [...tourism.ids, ...fishing.ids],
+    ids: [...new Set([...tourism.ids, ...fishing.ids])],
+    comparable,
     mixed: members.filter((r) => r.sector === 'mixed').length,
     unlabelled: members.filter((r) => r.sector === 'unlabelled').length,
     missingSentiment: members.filter((r) => r.sentiment === null).length,
-    excludedHousing: options.excludeHousing ? members.filter((r) => r.topic_affordable_housing).length : 0,
+    excludedHousing: o.excludeHousing ? members.filter((r) => r.topic_affordable_housing).length : 0,
+    seafoodBoth:
+      o.seafood === 'both'
+        ? members.filter(
+            (r) =>
+              r.sector === 'mixed' &&
+              r.topic_seafood_festival &&
+              r.sentiment !== null &&
+              !(o.excludeHousing && r.topic_affordable_housing),
+          ).length
+        : 0,
+  }
+}
+
+/** 四个口径维度的全部取值。顺序固定，便于在图中按同一顺序排列。 */
+export const scopeDimensions = {
+  weighting: ['record', 'meeting'],
+  excludeHousing: [false, true],
+  seafood: ['exclude', 'both'],
+  memberEqual: [false, true],
+} as const satisfies { [K in keyof FullScoreOptions]: readonly FullScoreOptions[K][] }
+
+/** 列出全部口径组合；fixed 中给出的维度只取该值。 */
+export function specifications(fixed: Partial<ScoreOptions> = {}): FullScoreOptions[] {
+  const pick = <K extends keyof FullScoreOptions>(k: K) =>
+    (fixed[k] === undefined ? scopeDimensions[k] : [fixed[k]]) as readonly FullScoreOptions[K][]
+  const result: FullScoreOptions[] = []
+  for (const weighting of pick('weighting'))
+    for (const excludeHousing of pick('excludeHousing'))
+      for (const seafood of pick('seafood'))
+        for (const memberEqual of pick('memberEqual'))
+          result.push({ weighting, excludeHousing, seafood, memberEqual })
+  return result
+}
+
+export interface Multiverse {
+  runs: { options: FullScoreOptions; score: Score }[]
+  total: number
+  /** 分差可比（两行业都有有效值）的组合数。 */
+  comparable: number
+  positive: number
+  negative: number
+  zero: number
+  min: number | null
+  max: number | null
+}
+
+/**
+ * 多元宇宙检验：同一批记录在全部口径组合下各算一次分差。
+ * 用来回答“这个结论在多少种口径下成立”，避免只展示对结论有利的一种算法。
+ */
+export function multiverse(rows: readonly Stance[], fixed: Partial<ScoreOptions> = {}): Multiverse {
+  const runs = specifications(fixed).map((options) => ({ options, score: score(rows, options) }))
+  const gaps = runs.map((r) => r.score.gap).filter((g): g is number => g !== null)
+  const eps = 1e-9
+  return {
+    runs,
+    total: runs.length,
+    comparable: gaps.length,
+    positive: gaps.filter((g) => g > eps).length,
+    negative: gaps.filter((g) => g < -eps).length,
+    zero: gaps.filter((g) => Math.abs(g) <= eps).length,
+    min: gaps.length ? Math.min(...gaps) : null,
+    max: gaps.length ? Math.max(...gaps) : null,
   }
 }
 

@@ -11,6 +11,7 @@ import {
   ChevronDown,
   CircleHelp,
   LockKeyhole,
+  Highlighter,
 } from '@lucide/vue'
 import { useInvestigation } from './shared/store'
 import { shortName, sourceName, topicName } from './shared/labels'
@@ -40,6 +41,17 @@ const scope = computed(() => {
   ]
     .filter(Boolean)
     .join('　')
+})
+const selectionLabel = computed(() => {
+  const s = store.state
+  const parts = []
+  if (s.highlight.length) parts.push(s.highlight.length + ' 个对象')
+  if (s.timeBrush)
+    parts.push(
+      s.timeBrush[0].slice(5, 16) + ' 至 ' + s.timeBrush[1].slice(5, 16) + '（' + store.selection.brushed + ' 条到访）',
+    )
+  const hidden = store.selection.hidden ? '，其中 ' + store.selection.hidden + ' 个在本来源不可见' : ''
+  return '高亮 ' + parts.join(' · ') + hidden
 })
 </script>
 
@@ -93,7 +105,10 @@ const scope = computed(() => {
       </button>
       <span class="source-unit">委员参与记录（条）</span>
     </div>
-    <div v-if="scope || store.state.lock || store.state.roster" class="row active-filters">
+    <div
+      v-if="scope || store.state.lock || store.state.roster || store.selection.active"
+      class="row active-filters"
+    >
       <button v-if="scope" class="tag" @click="filters?.open()">{{ scope }}<SlidersHorizontal /></button>
       <button v-if="store.state.lock" class="tag" @click="store.toggleLock()">
         <LockKeyhole />已锁定{{ sourceName[store.state.lock.source] }}
@@ -101,6 +116,15 @@ const scope = computed(() => {
       </button>
       <button v-if="store.state.roster" class="tag amber" @click="store.setRoster(null)">
         模拟名单　{{ store.state.roster.map(shortName).join('、') }}　退出<X />
+      </button>
+      <button
+        v-if="store.selection.active"
+        class="tag slate"
+        data-testid="selection-chip"
+        title="高亮只标记对象，不改变统计样本。点击清除"
+        @click="store.clearSelection()"
+      >
+        <Highlighter />{{ selectionLabel }}<X />
       </button>
     </div>
     <div class="overview">

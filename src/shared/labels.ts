@@ -1,4 +1,5 @@
 import type { Sector, Source } from './types'
+import type { SelectableKind } from './data'
 
 export const sources: Source[] = ['TROUT', 'FILAH', 'union', 'journalist']
 export const sourceName: Record<Source, string> = {
@@ -29,6 +30,17 @@ export const topicName: Record<string, string> = {
   heritage_walking_tour: '历史街区徒步游',
   waterfront_market: '滨水市场',
   concert: '音乐会',
+}
+export const kindName: Record<SelectableKind, string> = {
+  member: '委员',
+  organization: '组织',
+  meeting: '会议',
+  topic: '议题',
+  item: '讨论或计划',
+  stance: '表态',
+  place: '地点',
+  trip: '行程',
+  visit: '到访',
 }
 export const roleName: Record<string, string> = {
   'Committee Chair': '主席',

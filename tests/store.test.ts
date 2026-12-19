@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyFilters, useInvestigation } from '../src/shared/store'
+import { db } from '../src/shared/data'
 
 const teddy = 'Teddy Goldstein'
 const swapped = ['Seal', 'Ed Helpsford', 'Simone Kat']
@@ -234,5 +235,81 @@ describe('历史和快照', () => {
       expect(() => s.restore(raw)).toThrow()
       expect(s.steps).toEqual(good.steps)
     }
+  })
+})
+
+describe('通用选择模型', () => {
+  const ferry = db.places.find((p) => p.name === 'Haacklee Ferry Terminal')!.place_id
+
+  it('高亮一组对象不改变样本、分母和明细，切源后保留 ID', () => {
+    const s = useInvestigation()
+    s.select([{ kind: 'place', id: ferry }])
+    expect(s.marked('place', ferry)).toBe('direct')
+    expect(db.members.every((m) => s.marked('member', m.person_id) === 'related')).toBe(true)
+    expect(s.summary).toMatchObject({ stances: 174, trips: 342, visits: 1363 })
+    expect(s.current.gap).toBeCloseTo(0.142, 3)
+    expect(s.records).toHaveLength(174)
+    s.chooseSource('TROUT')
+    expect(s.state.highlight).toEqual([{ kind: 'place', id: ferry }])
+    expect(s.marked('member', 'Teddy Goldstein')).toBeNull()
+    expect(s.marked('member', 'Seal')).toBe('related')
+    s.chooseSource('FILAH')
+    expect(s.selection.hidden).toBe(1)
+    expect(s.marked('place', ferry)).toBeNull()
+  })
+
+  it('时间刷选标出当天到访与相关委员，并与筛选条件叠加', () => {
+    const s = useInvestigation()
+    s.brushTime(['2040-07-03 00:00:00', '2040-07-03 23:59:59'])
+    expect(s.selection.brushed).toBe(35)
+    expect(db.members.every((m) => s.marked('member', m.person_id) === 'related')).toBe(true)
+    expect(s.summary.visits).toBe(1363)
+    s.applyFilters({ ...emptyFilters(), members: ['Seal'] })
+    expect(s.selection.brushed).toBeLessThan(35)
+    expect(s.marked('member', 'Teddy Goldstein')).toBeNull()
+    s.clearSelection()
+    expect(s.selection.active).toBe(false)
+  })
+
+  it('切换单个对象、写入历史、可从快照恢复，非法对象被拒绝', () => {
+    const s = useInvestigation()
+    s.toggleSelect({ kind: 'member', id: 'Seal' })
+    s.toggleSelect({ kind: 'topic', id: 'seafood_festival' })
+    expect(s.state.highlight).toHaveLength(2)
+    s.toggleSelect({ kind: 'member', id: 'Seal' })
+    expect(s.state.highlight).toEqual([{ kind: 'topic', id: 'seafood_festival' }])
+    expect(s.steps.map((x) => x.label).slice(-1)[0]).toContain('移出高亮')
+    const snap = JSON.parse(JSON.stringify(s.capture('海鲜节')))
+    s.reset()
+    expect(s.state.highlight).toEqual([])
+    s.restore(snap)
+    expect(s.state.highlight).toEqual([{ kind: 'topic', id: 'seafood_festival' }])
+    const before = s.steps.length
+    expect(() => s.select([{ kind: 'place', id: 'not-a-place' }])).toThrow()
+    expect(() => s.brushTime(['2040-07-04 00:00:00', '2040-07-03 00:00:00'])).toThrow()
+    expect(s.steps).toHaveLength(before)
+  })
+
+  it('悬停只做临时联动，不进入历史', () => {
+    const s = useInvestigation()
+    const before = s.steps.length
+    s.hover({ kind: 'member', id: 'Teddy Goldstein' })
+    expect(s.isHovered('trip', 'trip_116')).toBe(true)
+    expect(s.steps).toHaveLength(before)
+    s.hover(null)
+    expect(s.isHovered('trip', 'trip_116')).toBe(false)
+  })
+
+  it('口径开关进入共享状态，16 种口径的汇总随来源变化', () => {
+    const s = useInvestigation()
+    expect(s.robustness).toMatchObject({ total: 16, positive: 5, negative: 11 })
+    s.change('每位委员等权', { memberEqual: true })
+    expect(s.current.gap).toBeCloseTo(-0.157, 3)
+    s.change('海鲜节计入两个行业', { seafood: 'both' })
+    expect(s.current.gap).toBeCloseTo(-0.191, 3)
+    s.chooseSource('TROUT')
+    expect(s.robustness).toMatchObject({ positive: 0, negative: 16 })
+    s.chooseSource('FILAH')
+    expect(s.robustness).toMatchObject({ positive: 16, negative: 0 })
   })
 })

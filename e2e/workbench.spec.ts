@@ -135,6 +135,35 @@ test('议题和场次仅筛会议，查同一场住房辩论', async ({ page: p 
   await expect(p.locator('.score-row[aria-pressed=true]')).toContainText('不可比')
 })
 
+test('四个口径开关与 16 种口径汇总', async ({ page: p }) => {
+  await expect(p.getByTestId('robustness')).toContainText('旅游较高 5 种、渔业较高 11 种')
+  await p.getByLabel('每位委员等权').check()
+  await expect(p.locator('[data-score=journalist]')).toContainText('−0.157')
+  await expect(p.locator('.scope-toggles')).toContainText('纳入 4 人')
+  await p.getByLabel('海鲜节两边都算').check()
+  await expect(p.locator('[data-score=journalist]')).toContainText('−0.191')
+  await source(p, 'TROUT').click()
+  await expect(p.getByTestId('robustness')).toContainText('方向稳定：渔业较高')
+  await source(p, 'FILAH').click()
+  await expect(p.getByTestId('robustness')).toContainText('方向稳定：旅游较高')
+})
+
+test('从证据高亮一个地点，委员表同步标出相关委员，统计不变', async ({ page: p }) => {
+  await button(p, '行程记录').click()
+  await p.locator('[data-record=trip_0]').click()
+  await p.locator('.stops details').evaluateAll((ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)))
+  await p.locator('[data-place="Haacklee Ferry Terminal"]').click()
+  await expect(p.getByTestId('selection-chip')).toContainText('高亮')
+  await expect(p.locator('[data-member][data-mark=related]')).toHaveCount(6)
+  await expect(p.locator('[data-score=journalist]')).toContainText('+0.142')
+  await expect(p.getByTestId('totals')).toContainText('1363')
+  await source(p, 'FILAH').click()
+  await expect(p.getByTestId('selection-chip')).toContainText('1 个在本来源不可见')
+  await expect(p.locator('[data-member][data-mark]')).toHaveCount(0)
+  await p.getByTestId('selection-chip').click()
+  await expect(p.getByTestId('selection-chip')).toHaveCount(0)
+})
+
 test('手机宽度与小屏电脑均可点选，页面没有横向溢出', async ({ page: p }) => {
   for (const width of [320, 390, 768, 945, 1024, 1280]) {
     await p.setViewportSize({ width, height: 840 })

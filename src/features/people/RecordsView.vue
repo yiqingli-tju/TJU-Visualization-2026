@@ -106,6 +106,8 @@ function turn(delta: number) {
       :key="r.id"
       :class="r.kind"
       :data-record="r.id"
+      :data-mark="store.marked(r.kind, r.id) ?? undefined"
+      :data-hover="store.isHovered(r.kind, r.id) || undefined"
       :aria-pressed="store.selected?.id === r.id"
       @click="
         store.change(

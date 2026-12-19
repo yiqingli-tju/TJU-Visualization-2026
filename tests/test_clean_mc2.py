@@ -24,6 +24,7 @@ class CleanMC2Test(unittest.TestCase):
             subprocess.run([sys.executable, str(ROOT / "scripts" / "clean_mc2.py"),
                             "--zip", str(ARCHIVE), "--out", out], check=True, stdout=subprocess.PIPE)
             cls.tables = json.loads((Path(out) / "mc2_clean.json").read_text(encoding="utf-8"))
+            cls.basemap = json.loads((Path(out) / "basemap.json").read_text(encoding="utf-8"))
             cls.csv_rows = {}
             for name in ("trips", "visits", "meetings"):
                 with (Path(out) / (name + ".csv")).open(encoding="utf-8", newline="") as f:
@@ -31,6 +32,7 @@ class CleanMC2Test(unittest.TestCase):
 
         with ZipFile(ARCHIVE) as z:
             graph = json.loads(z.read("MC2_release/journalist.json"))
+            cls.raw_map = json.loads(z.read("MC2_release/oceanus_map.geojson"))
         cls.nodes = {n["id"]: n for n in graph["nodes"]}
         times = defaultdict(list)
         cls.person = {}
@@ -44,6 +46,25 @@ class CleanMC2Test(unittest.TestCase):
         cls.times = {k: sorted(group) for k, group in times.items()}
         cls.starts = {k: datetime.fromisoformat(n["date"] + " " + n["start"]).replace(year=2040)
                       for k, n in cls.nodes.items() if n.get("type") == "trip"}
+
+    def test_basemap(self):
+        features = self.basemap["features"]
+        self.assertEqual(len(features), len(self.raw_map["features"]))
+        self.assertEqual(Counter(f["properties"]["kind"] for f in features),
+                         Counter({"buoy": 12, "city": 7, "Island": 4, "Fishing Ground": 3, "Ecological Preserve": 3}))
+        raw = {f["properties"]["Name"]: f["geometry"] for f in self.raw_map["features"]}
+        for f in features:
+            g = f["geometry"]
+            self.assertEqual(g["type"], raw[f["properties"]["name"]]["type"])
+            if g["type"] == "Polygon":
+                ring = g["coordinates"][0]
+                self.assertEqual(ring[0], ring[-1])
+                self.assertEqual(len(ring), len(raw[f["properties"]["name"]]["coordinates"][0]))
+        west, south, east, north = self.basemap["bbox"]
+        for p in self.tables["places"]:
+            if p["lon"] is None:
+                continue
+            self.assertTrue(west <= p["lon"] <= east and south <= p["lat"] <= north, p["place_id"])
 
     def test_csv_matches_json(self):
         def cell(v):

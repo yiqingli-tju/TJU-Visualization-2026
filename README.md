@@ -45,7 +45,7 @@ python3 scripts/clean_mc2.py
 python3 -m unittest discover -s tests -v
 ```
 
-第一条命令生成 11 张 CSV、前端可读的 [mc2_clean.json](data/clean/mc2_clean.json) 和[清洗报告](data/clean/清洗报告.md)。第二条命令在临时目录重新生成数据，用原包独立复核。
+第一条命令生成 11 张 CSV、前端可读的 [mc2_clean.json](data/clean/mc2_clean.json)、地图底图 [basemap.json](data/clean/basemap.json) 和[清洗报告](data/clean/清洗报告.md)。第二条命令在临时目录重新生成数据，用原包独立复核。
 
 - **来源**　以记者版为主表。`in_TROUT`、`in_FILAH` 仅说明当前这条节点或关系是否被收录。分析委员表态时按 `stances` 的来源和 `participant_type=member` 筛选，再按议题汇总。`topics.stances_*` 是记者版所有参与者的计数。住房和海鲜节保留原始行业标签与单独标记。
 - **日期**　`date_raw` 保留原文。行程年份 0040 按 2040 暂作统一，标记为 `year_fixed`。只有第 13、15 场会议可解析日期，其余会议的 `date` 留空。

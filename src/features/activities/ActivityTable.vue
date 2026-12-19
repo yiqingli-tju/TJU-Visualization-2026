@@ -66,6 +66,10 @@ const marker = (name: string) => {
       class="activity-grid person"
       :class="{ time: timeMode }"
       :aria-pressed="store.state.focus === p.name"
+      :data-mark="store.marked('member', p.name) ?? undefined"
+      :data-hover="store.isHovered('member', p.name) || undefined"
+      @mouseenter="store.hover({ kind: 'member', id: p.name })"
+      @mouseleave="store.hover(null)"
       @click="store.focus(store.state.focus === p.name ? null : p.name)"
     >
       <span class="person-name">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activity, reasons, score, simulate } from '../src/shared/analytics'
+import { activity, multiverse, reasons, score, simulate, specifications } from '../src/shared/analytics'
 import { db, getStances, getTrips } from '../src/shared/data'
 import type { Source } from '../src/shared/types'
 
@@ -134,5 +134,70 @@ describe('委员理由', () => {
     expect(word?.ids).toEqual(hits.map((r) => r.stance_id))
     expect(word?.count).toBe(hits.length)
     expect(result.words.some((w) => w.text === 'the')).toBe(false)
+  })
+})
+
+// 预期值由 Python 从 data/clean/stances.csv 独立复算，不依赖本仓库的 TypeScript 实现。
+describe('口径补全与多元宇宙检验', () => {
+  const journalist = getStances({ source: 'journalist' })
+
+  it('省略新维度时与原口径完全一致', () => {
+    for (const source of ['TROUT', 'FILAH', 'union', 'journalist'] as const) {
+      const rows = getStances({ source })
+      for (const weighting of ['record', 'meeting'] as const)
+        for (const excludeHousing of [false, true])
+          expect(score(rows, { weighting, excludeHousing, seafood: 'exclude', memberEqual: false })).toEqual(
+            score(rows, { weighting, excludeHousing }),
+          )
+    }
+  })
+
+  it('海鲜节两边都算：13 条同时计入旅游与渔业', () => {
+    const r = score(journalist, { ...record, seafood: 'both' })
+    expect(r.gap).toBeCloseTo(0.093, 3)
+    expect(r.tourism.count).toBe(77)
+    expect(r.fishing.count).toBe(54)
+    expect(r.seafoodBoth).toBe(13)
+    expect(new Set(r.ids).size).toBe(r.ids.length)
+    expect(r.ids).toHaveLength(64 + 41 + 13)
+  })
+
+  it('每位委员等权：只保留两行业都有评分的委员，记者版由正转负', () => {
+    const r = score(journalist, { ...record, memberEqual: true })
+    expect(r.gap).toBeCloseTo(-0.157, 3)
+    expect(r.comparable).toEqual(['Ed Helpsford', 'Seal', 'Simone Kat', 'Teddy Goldstein'])
+    expect(r.tourism.groups).toBe(4)
+    expect(r.ids.every((id) => !id.includes('Carol Limpet') && !id.includes('Tante Titan'))).toBe(true)
+    const both = score(journalist, { ...record, seafood: 'both', memberEqual: true })
+    expect(both.gap).toBeCloseTo(-0.191, 3)
+    expect(both.comparable).toHaveLength(6)
+    expect(score(journalist, { ...meeting, excludeHousing: true, memberEqual: true }).gap).toBeCloseTo(-0.168, 3)
+  })
+
+  it('列出 16 种组合，固定维度后只展开其余维度', () => {
+    expect(specifications()).toHaveLength(16)
+    expect(new Set(specifications().map((o) => JSON.stringify(o))).size).toBe(16)
+    expect(specifications({ weighting: 'meeting' })).toHaveLength(8)
+    expect(specifications({ weighting: 'meeting' }).every((o) => o.weighting === 'meeting')).toBe(true)
+  })
+
+  it.each<[Source, number, number, number, number]>([
+    ['TROUT', 0, 16, -0.661, -0.392],
+    ['FILAH', 16, 0, 0.155, 0.776],
+    ['union', 5, 11, -0.221, 0.181],
+    ['journalist', 5, 11, -0.224, 0.153],
+  ])('%s 在 16 种口径下的方向', (source, positive, negative, min, max) => {
+    const m = multiverse(getStances({ source }))
+    expect(m).toMatchObject({ total: 16, comparable: 16, positive, negative, zero: 0 })
+    expect(m.min).toBeCloseTo(min, 3)
+    expect(m.max).toBeCloseTo(max, 3)
+  })
+
+  it('样本不足时计为不可比，不计入正负', () => {
+    const m = multiverse(getStances({ source: 'journalist', members: ['Carol Limpet'] }))
+    expect(m.total).toBe(16)
+    // Carol 的渔业评分只来自海鲜节，排除海鲜节的 8 种组合不可比。
+    expect(m.comparable).toBe(8)
+    expect(m.runs.filter((r) => r.score.gap === null).every((r) => r.options.seafood === 'exclude')).toBe(true)
   })
 })

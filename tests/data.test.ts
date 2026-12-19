@@ -9,6 +9,9 @@ import {
   getVisits,
   itemLinkId,
   itemPlaceId,
+  relatedRefs,
+  basemap,
+  placeExtent,
 } from '../src/shared/data'
 
 const journalist = { source: 'journalist' } as const
@@ -110,5 +113,71 @@ describe('证据索引与邻接关系', () => {
     expect(getNeighbors('trip', 'trip_0', 'FILAH').map((n) => n.kind)).toEqual(['member'])
     expect(getNeighbors('trip', 'trip_0').filter((n) => n.kind === 'place')).toHaveLength(4)
     expect(getNeighbors('trip', 'trip_0', 'TROUT')).toEqual([])
+  })
+})
+
+// 预期值由 Python 从 data/clean 的 CSV 独立统计。
+describe('跨视图高亮的相关对象', () => {
+  const ferry = db.places.find((p) => p.name === 'Haacklee Ferry Terminal')!.place_id
+  const ids = (refs: ReturnType<typeof relatedRefs>, kind: string) =>
+    refs.filter((r) => r.kind === kind).map((r) => r.id).sort()
+
+  it('地点穿过到访和行程连到委员，结果随来源变化', () => {
+    const all = relatedRefs({ kind: 'place', id: ferry })
+    expect(ids(all, 'visit')).toHaveLength(120)
+    expect(ids(all, 'trip')).toHaveLength(120)
+    expect(ids(all, 'member')).toEqual(db.members.map((m) => m.person_id).sort())
+    expect(all.some((r) => r.kind === 'place' && r.id === ferry)).toBe(false)
+    const trout = relatedRefs({ kind: 'place', id: ferry }, 'TROUT')
+    expect(ids(trout, 'visit')).toHaveLength(7)
+    expect(ids(trout, 'member')).toEqual(['Carol Limpet', 'Seal', 'Simone Kat', 'Tante Titan'])
+    // FILAH 没有收录这个地点，不可见的对象不展开。
+    expect(relatedRefs({ kind: 'place', id: ferry }, 'FILAH')).toEqual([])
+  })
+
+  it('委员在单方材料中只展开该方可见的行程', () => {
+    const refs = relatedRefs({ kind: 'member', id: 'Teddy Goldstein' }, 'TROUT')
+    expect(ids(refs, 'trip')).toEqual(['trip_116'])
+    expect(ids(refs, 'visit')).toHaveLength(6)
+    expect(ids(refs, 'stance')).toHaveLength(22)
+  })
+
+  it('议题展开到讨论、计划、发言委员和组织', () => {
+    const refs = relatedRefs({ kind: 'topic', id: 'affordable_housing' })
+    expect(ids(refs, 'item')).toHaveLength(16)
+    expect(ids(refs, 'stance')).toHaveLength(24)
+    expect(ids(refs, 'member')).toEqual(['Ed Helpsford', 'Simone Kat', 'Teddy Goldstein'])
+    expect(ids(refs, 'organization')).toEqual(['Builders Association', 'Industrial Shipping', 'Saltwater Serenades'])
+  })
+
+  it('行程与到访互相连通，表态连回议题和会议', () => {
+    expect(ids(relatedRefs({ kind: 'trip', id: 'trip_0' }), 'place')).toHaveLength(4)
+    const visit = getVisits({ ...journalist, tripIds: ['trip_0'] })[0]
+    const refs = relatedRefs({ kind: 'visit', id: visit.visit_id })
+    expect(ids(refs, 'trip')).toEqual(['trip_0'])
+    expect(ids(refs, 'member')).toEqual([visit.person_id])
+    const stance = getStances(journalist)[0]
+    const s = relatedRefs({ kind: 'stance', id: stance.stance_id })
+    expect(ids(s, 'meeting')).toEqual(['Meeting_' + stance.meeting_no])
+    expect(ids(s, 'topic')).toEqual([stance.topic_id])
+  })
+})
+
+describe('地图底图', () => {
+  it('29 个要素，地点范围落在底图之内', () => {
+    expect(basemap.features).toHaveLength(29)
+    const kinds = basemap.features.reduce<Record<string, number>>((acc, f) => {
+      acc[f.properties.kind] = (acc[f.properties.kind] ?? 0) + 1
+      return acc
+    }, {})
+    expect(kinds).toEqual({ Island: 4, 'Fishing Ground': 3, 'Ecological Preserve': 3, city: 7, buoy: 12 })
+    const cities = basemap.features.filter((f) => f.properties.kind === 'city').map((f) => f.properties.name)
+    expect(cities).toContain('Haacklee')
+    const [w, s, e, n] = basemap.bbox
+    expect(placeExtent[0]).toBeGreaterThanOrEqual(w)
+    expect(placeExtent[1]).toBeGreaterThanOrEqual(s)
+    expect(placeExtent[2]).toBeLessThanOrEqual(e)
+    expect(placeExtent[3]).toBeLessThanOrEqual(n)
+    expect(Object.isFrozen(basemap)).toBe(true)
   })
 })

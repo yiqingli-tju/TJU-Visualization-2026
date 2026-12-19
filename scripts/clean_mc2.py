@@ -103,6 +103,37 @@ def load(zip_path):
     return graphs, geo
 
 
+def build_basemap(geo):
+    """把原包地图整理成前端可直接导入的 GeoJSON：保留名称、类型和用途，坐标统一保留 6 位小数。"""
+    features, open_rings = [], 0
+    for f in geo["features"]:
+        g, props = f["geometry"], f["properties"]
+        if g["type"] == "Polygon":
+            rings = []
+            for ring in g["coordinates"]:
+                ring = [[round(x, 6), round(y, 6)] for x, y in ring]
+                if ring[0] != ring[-1]:
+                    ring.append(ring[0])
+                    open_rings += 1
+                rings.append(ring)
+            coords = rings
+        elif g["type"] == "Point":
+            coords = [round(g["coordinates"][0], 6), round(g["coordinates"][1], 6)]
+        else:
+            raise ValueError(f"未处理的几何类型：{g['type']}")
+        features.append({
+            "type": "Feature",
+            "properties": {"name": props["Name"], "kind": props.get("Kind"),
+                           "activities": list(props.get("Activities") or []),
+                           "description": props.get("Description")},
+            "geometry": {"type": g["type"], "coordinates": coords},
+        })
+    pts = [c for f in features for c in (f["geometry"]["coordinates"][0] if f["geometry"]["type"] == "Polygon"
+                                         else [f["geometry"]["coordinates"]])]
+    bbox = [min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)]
+    return {"type": "FeatureCollection", "bbox": bbox, "features": features}, open_rings
+
+
 def mark_overlaps(trips):
     """按人汇总半开区间 [start, end)，标记有正时长交集的两侧行程。"""
     grouped = defaultdict(list)
@@ -349,6 +380,22 @@ def clean(zip_path, out_dir):
              [f"生成显示名 {name_src['generated']} 个",
               f"落在某个多边形内 {sum(1 for p in places if p['island'])} 个，其余在多边形外，只记录最近城市",
               "zone_detail 的写法：" + "、".join(f"{k} {v}" for k, v in zd_shapes.most_common())])
+    basemap, open_rings = build_basemap(geo)
+    kinds = Counter(f["properties"]["kind"] for f in basemap["features"])
+    bx = basemap["bbox"]
+    outside = [p["place_id"] for p in places if not p["coords_missing"]
+               and not (bx[0] <= p["lon"] <= bx[2] and bx[1] <= p["lat"] <= bx[3])]
+    if outside:
+        raise ValueError(f"地点落在底图范围外：{outside}")
+    rep.step("地图底图",
+             "原包的 oceanus_map.geojson 只能由清洗脚本读取，前端无法直接打开压缩包。",
+             "抽出全部要素，保留名称、类型（Kind）、用途（Activities）和说明，坐标保留 6 位小数，"
+             "写成 basemap.json（GeoJSON FeatureCollection，含 bbox）。用途中的拼写原样保留。",
+             [f"要素 {len(basemap['features'])} 个：" + "、".join(f"{k} {v}" for k, v in kinds.most_common()),
+              f"多边形 {sum(f['geometry']['type'] == 'Polygon' for f in basemap['features'])} 个，"
+              f"点 {sum(f['geometry']['type'] == 'Point' for f in basemap['features'])} 个；"
+              f"补闭合的多边形环 {open_rings} 个",
+              f"范围：经度 {bx[0]:.3f} ~ {bx[2]:.3f}，纬度 {bx[1]:.3f} ~ {bx[3]:.3f}；有坐标的地点全部落在范围内"])
     place_ids = {p["place_id"] for p in places}
 
     # 6. 会议、议题、讨论与计划 -----------------------------------------
@@ -687,6 +734,8 @@ def clean(zip_path, out_dir):
         bundle[name] = [{k: r.get(k) for k in cols} for r in rows]
     with open(out_dir / "mc2_clean.json", "w", encoding="utf-8") as f:
         json.dump(bundle, f, ensure_ascii=False, separators=(",", ":"))
+    with open(out_dir / "basemap.json", "w", encoding="utf-8") as f:
+        json.dump(basemap, f, ensure_ascii=False, separators=(",", ":"))
 
     write_report(out_dir / "清洗报告.md", rep, tables, check_rows, zip_path)
     return tables
@@ -722,7 +771,8 @@ def write_report(path, rep, tables, check_rows, zip_path):
     }
     for name, (rows, _) in tables.items():
         lines.append(f"| `{name}.csv` | {len(rows)} | {desc[name]} |")
-    lines.append("")
+    lines += ["", "另有 `basemap.json`：Oceanus 地图底图（岛屿、渔场、保护区多边形，城市与浮标点），"
+              "由原包 `oceanus_map.geojson` 整理而来，不属于记者版记录，没有来源标记。", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 

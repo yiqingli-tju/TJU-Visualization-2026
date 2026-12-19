@@ -160,3 +160,23 @@ export interface Database {
   trips: Trip[]
   visits: Visit[]
 }
+
+/** Oceanus 地图底图，由清洗脚本从原包 oceanus_map.geojson 整理。坐标为 [经度, 纬度]。 */
+export interface BasemapFeature {
+  type: 'Feature'
+  properties: {
+    name: string
+    /** 原包 Kind：Island、Fishing Ground、Ecological Preserve、city、buoy。 */
+    kind: string
+    /** 原包 Activities，拼写原样保留。 */
+    activities: string[]
+    description: string | null
+  }
+  geometry: { type: 'Polygon'; coordinates: [number, number][][] } | { type: 'Point'; coordinates: [number, number] }
+}
+export interface Basemap {
+  type: 'FeatureCollection'
+  /** [西, 南, 东, 北] */
+  bbox: [number, number, number, number]
+  features: BasemapFeature[]
+}

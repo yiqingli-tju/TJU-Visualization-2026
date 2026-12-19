@@ -1,5 +1,6 @@
 import bundle from '../../data/clean/mc2_clean.json'
-import type { Database, ItemLink, ItemPlace, Query, Source, SourceFlags, Stance, Trip, Visit } from './types'
+import basemapJson from '../../data/clean/basemap.json'
+import type { Basemap, Database, ItemLink, ItemPlace, Query, Source, SourceFlags, Stance, Trip, Visit } from './types'
 
 /** 记者版主表，含记者版补全的属性。整表只读，单方统计优先使用下面的查询函数。 */
 export const db = bundle as Database
@@ -8,6 +9,19 @@ for (const rows of Object.values(db)) {
   Object.freeze(rows)
 }
 Object.freeze(db)
+
+/** 地图底图。不属于记者版记录，没有来源标记，所有视图共用同一份几何。 */
+export const basemap = basemapJson as Basemap
+basemap.features.forEach(Object.freeze)
+Object.freeze(basemap)
+
+/** 有坐标地点的范围 [西, 南, 东, 北]，用于把地图缩放到委员实际活动的区域。 */
+export const placeExtent = ((): [number, number, number, number] => {
+  const pts = db.places.filter((p) => p.lon !== null && p.lat !== null)
+  const lons = pts.map((p) => p.lon!)
+  const lats = pts.map((p) => p.lat!)
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]
+})()
 
 export function visible(row: SourceFlags, source: Source): boolean {
   switch (source) {
@@ -212,6 +226,112 @@ for (const row of db.visits) {
     kind: 'visit',
     id: row.visit_id,
   })
+}
+
+/** 可被高亮的对象类型。关系表 item_link、item_place 只作证据，不单独高亮。 */
+export const selectableKinds = [
+  'member',
+  'organization',
+  'meeting',
+  'topic',
+  'item',
+  'stance',
+  'place',
+  'trip',
+  'visit',
+] as const
+export type SelectableKind = (typeof selectableKinds)[number]
+export interface SelectRef {
+  kind: SelectableKind
+  id: string
+}
+
+/**
+ * 按业务语义展开一个对象的相关对象，供跨视图高亮使用，只取当前来源可见的记录。
+ * 与 getNeighbors 不同，这里会穿过行程、表态等中间记录，例如地点 → 到访 → 行程 → 委员，
+ * 这样地图上点一个地点，委员表也能亮起去过这里的人。返回结果不含对象本身。
+ */
+export function relatedRefs(ref: SelectRef, source: Source = 'journalist'): SelectRef[] {
+  if (!getEvidence(ref.kind, ref.id, source)) return []
+  const out = new Map<string, SelectRef>()
+  const add = (kind: SelectableKind, id: string | number | null | undefined) => {
+    if (id === null || id === undefined || id === '') return
+    const key = kind + ':' + id
+    if (key !== ref.kind + ':' + ref.id && getEvidence(kind, String(id), source))
+      out.set(key, { kind, id: String(id) })
+  }
+  const fromStances = (rows: Stance[]) => {
+    for (const r of rows) {
+      add('stance', r.stance_id)
+      if (r.participant_type !== 'other_person')
+        add(r.participant_type === 'organization' ? 'organization' : 'member', r.participant)
+      add('item', r.item_id)
+      add('topic', r.topic_id)
+      add('meeting', 'Meeting_' + r.meeting_no)
+    }
+  }
+  const fromVisits = (rows: Visit[]) => {
+    for (const v of rows) {
+      add('visit', v.visit_id)
+      add('trip', v.trip_id)
+      add('place', v.place_id)
+      add('member', v.person_id)
+    }
+  }
+  const stancesWhere = (keep: (r: Stance) => boolean) =>
+    db.stances.filter((r) => keep(r) && visible(r, source))
+  switch (ref.kind) {
+    case 'member':
+      fromStances(getStances({ source, members: [ref.id] }))
+      for (const t of getTrips({ source, members: [ref.id] })) add('trip', t.trip_id)
+      fromVisits(getVisits({ source, members: [ref.id] }))
+      break
+    case 'organization':
+      fromStances(stancesWhere((r) => r.participant === ref.id))
+      break
+    case 'meeting': {
+      const no = Number(ref.id.split('_')[1])
+      for (const it of db.items) if (it.meeting_no === no && visible(it, source)) add('item', it.item_id)
+      fromStances(stancesWhere((r) => r.meeting_no === no))
+      break
+    }
+    case 'topic':
+      for (const it of db.items) if (it.topic_id === ref.id && visible(it, source)) add('item', it.item_id)
+      fromStances(stancesWhere((r) => r.topic_id === ref.id))
+      break
+    case 'item': {
+      const it = getEvidence('item', ref.id, source)!
+      add('topic', it.topic_id)
+      if (it.meeting_no != null) add('meeting', 'Meeting_' + it.meeting_no)
+      fromStances(stancesWhere((r) => r.item_id === ref.id))
+      for (const l of db.item_links) {
+        if (!visible(l, source)) continue
+        if (l.discussion_id === ref.id) add('item', l.plan_id)
+        if (l.plan_id === ref.id) add('item', l.discussion_id)
+      }
+      for (const p of db.item_places) if (p.item_id === ref.id && visible(p, source)) add('place', p.place_id)
+      break
+    }
+    case 'stance':
+      fromStances([getEvidence('stance', ref.id, source)!])
+      break
+    case 'place':
+      fromVisits(getVisits({ source, places: [ref.id] }))
+      for (const p of db.item_places) if (p.place_id === ref.id && visible(p, source)) add('item', p.item_id)
+      break
+    case 'trip':
+      add('member', getEvidence('trip', ref.id, source)!.person_id)
+      fromVisits(getVisits({ source, tripIds: [ref.id] }))
+      break
+    case 'visit': {
+      const v = getEvidence('visit', ref.id, source)!
+      add('trip', v.trip_id)
+      add('place', v.place_id)
+      add('member', v.person_id)
+      break
+    }
+  }
+  return [...out.values()]
 }
 
 /** 按实际可见关系取一跳邻居。相同地点多次到访时每条边均有独立的 evidence。 */

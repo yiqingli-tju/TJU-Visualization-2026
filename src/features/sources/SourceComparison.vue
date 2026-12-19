@@ -11,6 +11,14 @@ const unit = computed(() => (store.state.weighting === 'record' ? '条' : '组')
 function mode(weighting: 'record' | 'meeting') {
   store.change(weighting === 'record' ? '逐条等权' : '同人同场同行业合并', { weighting })
 }
+const robust = computed(() => store.robustness)
+const verdict = computed(() => {
+  const r = robust.value
+  if (!r.comparable) return '全部口径均不可比'
+  if (r.positive === r.comparable) return '方向稳定：旅游较高'
+  if (r.negative === r.comparable) return '方向稳定：渔业较高'
+  return '方向随口径改变'
+})
 </script>
 
 <template>
@@ -32,7 +40,7 @@ function mode(weighting: 'record' | 'meeting') {
       旅游均分 − 渔业均分
       <span class="help-label">{{
         unit === '条' ? '每条有效参与记录权重相同' : '同一委员、同场、同行业先取均值'
-      }}</span>
+      }}{{ store.state.memberEqual ? '，再按委员等权' : '' }}</span>
     </p>
     <div class="score-grid score-axis">
       <span>来源</span>
@@ -63,7 +71,11 @@ function mode(weighting: 'record' | 'meeting') {
         <b>{{ signed(store.current[k].mean) }}</b>
         <small
           >{{ store.current[k].count }} 条{{
-            unit === '组' ? ' / ' + store.current[k].groups + ' 组' : ''
+            store.state.memberEqual
+              ? ' / ' + store.current[k].groups + ' 人'
+              : unit === '组'
+                ? ' / ' + store.current[k].groups + ' 组'
+                : ''
           }}</small
         >
       </span>
@@ -88,6 +100,38 @@ function mode(weighting: 'record' | 'meeting') {
         />排除住房议题</label
       >
     </div>
+    <div class="row scope-toggles">
+      <label title="海鲜节同时标注旅游与小渔船。勾选后同一条记录同时计入两个行业"
+        ><input
+          type="checkbox"
+          :checked="store.state.seafood === 'both'"
+          @change="
+            store.change(store.state.seafood === 'both' ? '海鲜节单列为混合' : '海鲜节计入两个行业', {
+              seafood: store.state.seafood === 'both' ? 'exclude' : 'both',
+            })
+          "
+        />海鲜节两边都算</label
+      >
+      <label title="先算每位委员的行业分差，只保留两个行业都有有效评分的委员，再等权平均"
+        ><input
+          type="checkbox"
+          :checked="store.state.memberEqual"
+          @change="
+            store.change(store.state.memberEqual ? '按记录计权' : '每位委员等权', {
+              memberEqual: !store.state.memberEqual,
+            })
+          "
+        />每位委员等权</label
+      >
+      <small v-if="store.state.memberEqual" class="help-label"
+        >纳入 {{ store.current.comparable.length }} 人：{{ store.current.comparable.map(shortName).join('、') || '无' }}</small
+      >
+    </div>
+    <p class="robustness" data-testid="robustness" :title="'最小 ' + signed(robust.min) + '，最大 ' + signed(robust.max)">
+      <b>{{ verdict }}</b>　16 种口径中旅游较高 {{ robust.positive }} 种、渔业较高 {{ robust.negative }} 种{{
+        robust.total - robust.comparable ? '、不可比 ' + (robust.total - robust.comparable) + ' 种' : ''
+      }}，范围 {{ signed(robust.min) }} 至 {{ signed(robust.max) }}
+    </p>
     <p class="notice" v-if="store.current.gap === null">至少一个行业没有有效评分，分差不可比。</p>
     <div v-if="store.simulation" class="sim-line" data-testid="simulation">
       <span>名单模拟</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b

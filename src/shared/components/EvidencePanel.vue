@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ScanEye, Check, Minus, MapPin, Quote } from '@lucide/vue'
+import { ScanEye, Check, Minus, MapPin, Quote, Highlighter } from '@lucide/vue'
 import { useInvestigation } from '../store'
 import { sourceName, sectorName, topicName, signed, zoneName } from '../labels'
 import { getEvidence, visible } from '../data'
@@ -16,9 +16,12 @@ const inclusion = computed(() => {
   const r = record.value
   if (r?.kind !== 'stance') return ''
   if (store.state.missing) return '补证对照，不计入当前分差'
-  if (store.current.ids.includes(r.id)) return '已计入分差'
+  if (store.current.ids.includes(r.id))
+    return r.row.sector === 'mixed' ? '已计入分差（海鲜节同时计入两个行业）' : '已计入分差'
   if (r.row.sentiment === null) return '缺少评分，未计入'
   if (store.state.excludeHousing && r.row.topic_affordable_housing) return '已排除住房，未计入'
+  if (store.state.memberEqual && ['tourism', 'fishing'].includes(r.row.sector))
+    return '该委员缺少另一行业的有效评分，按委员等权时未计入'
   return '非单行业，未计入'
 })
 </script>
@@ -43,12 +46,22 @@ const inclusion = computed(() => {
       </div>
       <div class="between record-title">
         <strong>{{ record.person }}</strong>
-        <button
-          class="plain"
-          @click="store.focus(store.state.focus === record.person ? null : record.person)"
-        >
-          {{ store.state.focus === record.person ? '取消聚焦' : '聚焦此人' }}
-        </button>
+        <div class="row">
+          <button
+            class="plain"
+            data-testid="highlight-record"
+            title="在其他视图中标出与这条记录相关的委员、地点、议题等，不改变统计"
+            @click="store.select([{ kind: record.kind, id: record.id }])"
+          >
+            <Highlighter />高亮相关
+          </button>
+          <button
+            class="plain"
+            @click="store.focus(store.state.focus === record.person ? null : record.person)"
+          >
+            {{ store.state.focus === record.person ? '取消聚焦' : '聚焦此人' }}
+          </button>
+        </div>
       </div>
       <template v-if="record.kind === 'stance'">
         <p class="context">
@@ -89,7 +102,16 @@ const inclusion = computed(() => {
                 <b>{{ v.time.slice(5, 16) }}</b
                 >{{ v.tied_time ? ' 同刻　' : '　' }}{{ zoneName[v.zone || ''] ?? '未知区域' }}
               </summary>
-              <p>记者版地名　{{ getEvidence('place', v.place_id)?.name }}</p>
+              <p class="between">
+                <span>记者版地名　{{ getEvidence('place', v.place_id)?.name }}</span>
+                <button
+                  class="plain"
+                  :data-place="v.place_id"
+                  @click="store.select([{ kind: 'place', id: v.place_id }])"
+                >
+                  <Highlighter />高亮此地点
+                </button>
+              </p>
               <p>原始时间　{{ v.time_raw }}</p>
               <p v-if="v.minutes_to_next != null">距下一时刻 {{ v.minutes_to_next }} 分钟，可能含路程。</p>
               <code>{{ v.visit_id }}</code>
