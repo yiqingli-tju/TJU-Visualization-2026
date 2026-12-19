@@ -4,6 +4,9 @@ import { useInvestigation } from '../../shared/store'
 import { sourceName, shortName, signed, topicName } from '../../shared/labels'
 import { restoreEvidence, compareClaim, type BaseSource } from './model'
 import RestorePath from './RestorePath.vue'
+import Waterfall from './Waterfall.vue'
+import OrderStudy from './OrderStudy.vue'
+import { checkOrders, currentStep } from './orders'
 const emit = defineEmits<{ trace: []; rules: [] }>()
 const s = useInvestigation()
 const source = computed<BaseSource>(() =>
@@ -18,6 +21,17 @@ const record = computed(
 )
 const baseline = computed(() => s.comparison.find((r) => r.source === 'union')!)
 const origins = ['TROUT', 'FILAH', 'union'] as const
+const charts = { waterfall: '证据瀑布', curve: '双口径曲线', orders: '全部顺序' } as const
+const mode = computed(() => s.state.restoreChart ?? 'curve')
+const audit = computed(() => checkOrders(view.value, s.options))
+const step = computed(() => currentStep(view.value, selected.value?.name))
+const effect = computed(() => audit.value.people.find((x) => x.name === selected.value?.name))
+function showOrder(names: string[]) {
+  s.change('对照补回顺序 · ' + names.map(shortName).join('、'), {
+    restoration: { source: source.value, order: names },
+    restoreChart: 'waterfall',
+  })
+}
 const impact = computed(() =>
   view.value.order.filter(
     (p) =>
@@ -79,6 +93,31 @@ function inspect() {
         }}
       </p>
     </header>
+    <div class="story-line top-line">
+      <div class="story-switch">
+        <button
+          v-for="(title, key) in charts"
+          :key="key"
+          :data-restore-chart="key"
+          :aria-pressed="mode === key"
+          @click="s.change('补回证据 · ' + title, { restoreChart: key })"
+        >
+          {{ title }}<small v-if="key === 'orders'"> {{ audit.paths.length }}</small>
+        </button>
+      </div>
+      <div class="story-switch">
+        <button
+          v-for="k of ['record', 'meeting'] as const"
+          :key="k"
+          :data-bridge-weight="k"
+          :aria-label="'补证切换为' + (k === 'record' ? '逐条等权' : '按人场合并')"
+          :aria-pressed="s.state.weighting === k"
+          @click="s.change('补证与全局同步计权', { weighting: k })"
+        >
+          {{ k === 'record' ? '逐条等权' : '按人场合并' }}
+        </button>
+      </div>
+    </div>
     <div class="story-columns">
       <div class="story-items">
         <div class="story-line">
@@ -104,11 +143,30 @@ function inspect() {
             恢复全部委员、场次和议题
           </button>
         </div>
-        <RestorePath v-else :series="view" :options="s.options" :selected="selected?.name" @pick="reveal" />
-        <p v-if="view.all.length" class="story-note">
-          横轴为累计补入顺序，虚线只改变计权。点名字或圆点查新增记录。换序会改变中间值，最终样本相同。
-        </p>
-        <div class="story-links" v-if="view.order.length > 1">
+        <div class="story-empty" v-else-if="!view.order.length">
+          当前来源已收录所选范围全部 {{ view.all.length }} 条委员参与，分差 {{ signed(view.full.gap) }}。
+        </div>
+        <template v-else-if="mode === 'curve'">
+          <RestorePath :series="view" :options="s.options" :selected="selected?.name" @pick="reveal" />
+          <p class="story-note">
+            横轴为补回顺序，虚线只改变计权。点名字或圆点查新增记录。换序会改变中间值，最终样本相同。
+          </p>
+        </template>
+        <template v-else-if="mode === 'waterfall'">
+          <Waterfall :series="view" :selected="selected?.name" @pick="reveal" />
+          <p class="story-note">
+            每次补回一人的记录，重算旅游均分减渔业均分。下方读累计分差。虚线接续上一步，“—”表示无法计算增量。
+          </p>
+        </template>
+        <OrderStudy
+          v-else
+          :audit="audit"
+          :selected="selected?.name"
+          :order="view.order.map((g) => g.name)"
+          @pick="reveal"
+          @use="showOrder"
+        />
+        <div class="story-links" v-if="view.order.length > 1 && mode !== 'orders'">
           <span>优先补回</span>
           <button
             v-for="p of view.order"
@@ -128,13 +186,34 @@ function inspect() {
         </div>
       </div>
       <div v-if="selected && record" class="story-items">
-        <div class="story-note" v-if="impact.length">
+        <div class="story-note" v-if="impact.length && mode === 'curve'">
           只补回一人就能使分差反向的有 {{ impact.map((p) => shortName(p.name)).join('、') }}
         </div>
         <h3>
           <small>{{ s.state.missing && s.state.focus === selected.name ? '已定位' : '遗漏预览' }}</small>
           {{ selected.name }}　{{ selected.rows.length }} 条
         </h3>
+        <div v-if="mode !== 'curve' && step && effect" class="detail" aria-live="polite">
+          <p v-if="mode === 'waterfall'" class="change" data-step-difference>
+            <span>第 {{ step.number }} 步</span>
+            <b>{{ signed(step.delta.before) }}</b> 到 <b>{{ signed(step.delta.after) }}</b>
+            <span v-if="step.delta.flipped" class="cross">跨过零线</span>
+          </p>
+          <p v-if="mode === 'waterfall'" class="story-note">
+            新增 {{ step.step.added.length }} 条，计分 {{ step.rows.length }} 条。<template
+              v-if="step.delta.comparable"
+              >旅游均分变化 {{ signed(step.delta.tourism) }}，渔业均分变化
+              {{ signed(step.delta.fishing) }}。</template
+            ><template v-else>前后存在不可比结果，不计算增量。</template>
+          </p>
+          <p class="story-read" v-if="effect.count" data-order-range>
+            在 {{ effect.count }} 种可比顺序中，补入此人时 <b>{{ effect.crossings }} 次</b>跨过零线。<template
+              v-if="effect.count > 1"
+              >本步增量为 {{ signed(effect.min) }} 至 {{ signed(effect.max) }}。</template
+            >
+          </p>
+          <p v-else class="story-read">没有可比较补回前后的顺序。</p>
+        </div>
         <p class="story-read">
           原材料只补这组，分差为 <b>{{ signed(selected.alone.gap) }}</b
           >。记者版只去掉这组，分差为 <b>{{ signed(selected.without.gap) }}</b
@@ -180,6 +259,36 @@ function inspect() {
   </section>
 </template>
 <style scoped>
+.top-line {
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--muteline);
+}
+.top-line button {
+  font-size: 14px;
+  padding-bottom: 9px;
+}
+.detail {
+  display: grid;
+  gap: 8px;
+}
+.change {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 13px;
+  color: var(--book-muted);
+}
+.change b {
+  font:
+    600 clamp(24px, 2.4vw, 41px) / 1.15 Georgia,
+    serif;
+  color: var(--book-ink);
+}
+.change .cross {
+  color: var(--book-action);
+}
+
 .beads {
   display: flex;
   flex-wrap: wrap;

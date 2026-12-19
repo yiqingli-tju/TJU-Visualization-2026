@@ -77,6 +77,7 @@ try {
   await click('[data-cover="TROUT|Teddy Goldstein"]')
   await exportFile('01-coverage', 'Q1 旅游方与 Teddy 的 22 条参与')
   await view()
+  await click('[data-restore-chart="curve"]')
   await click('[data-restore="TROUT"]')
   await click('[data-addition="Simone Kat"]')
   await fig('a3-order', 'restore-room')

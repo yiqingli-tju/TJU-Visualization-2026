@@ -33,6 +33,7 @@ const stages: Stop[] = [
       const rs = getStances({ source: 'journalist', missingFrom: 'TROUT', members: ['Simone Kat'] })
       return {
         source: 'TROUT',
+        restoreChart: 'curve',
         focus: 'Simone Kat',
         missing: true,
         recordId: rs[0].stance_id,

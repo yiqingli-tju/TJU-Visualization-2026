@@ -88,6 +88,7 @@ const view = z
       .refine(([a, b]) => a <= b)
       .nullable(),
     tab: z.enum(['stance', 'trip']),
+    restoreChart: z.enum(['curve', 'waterfall', 'orders']).optional(),
     profileBase: z.enum(['TROUT', 'FILAH']).optional(),
     activityMode: z.enum(['counts', 'time']),
     // 可选，旧版 v2 快照沿用默认补证顺序。只记录分析者选的顺序，不改真实样本。
@@ -125,6 +126,7 @@ export const initialView = (): View => ({
   activityMode: 'counts',
   restoration: undefined,
   profileBase: undefined,
+  restoreChart: 'waterfall',
   missing: false,
   search: '',
   recordId: null,
