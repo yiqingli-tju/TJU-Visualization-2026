@@ -273,7 +273,7 @@ const selectionLabel = computed(() => {
         @sample="jump('sampling-room')"
         @voices="jump('voices-room')"
       />
-      <VoiceStudy @trace="openTrace" />
+      <VoiceStudy @trace="openTrace" @align="jump('alignment-room')" />
       <RosterStudy @picker="roster?.open()" />
       <InvestigationScene id="evidence-room" class="chapter traces" label="个人与证据">
         <div class="chapter-copy">

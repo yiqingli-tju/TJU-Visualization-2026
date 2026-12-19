@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { useInvestigation } from '../../shared/store'
-import { sourceName, shortName } from '../../shared/labels'
+import { shortName } from '../../shared/labels'
 import {
   alignment,
   activityNames,
@@ -13,6 +13,7 @@ import {
   type Aligned,
   type Unit,
 } from './alignment'
+import { hasOrganization } from '../../shared/data'
 const s = useInvestigation()
 const emit = defineEmits<{ trace: []; map: []; relations: [] }>()
 const kind = computed(() => s.state.alignmentKind ?? 'stance')
@@ -38,28 +39,77 @@ const selected = computed(() => {
 })
 const period = computed(() => chart.value.periods[selected.value?.bin ?? 0])
 const thumb = ref('')
-const selectedRow = computed(() => period.value.rows.find((r) => r.id === thumb.value) ?? selected.value)
+const proportional = ref(false)
+const groupHover = ref('')
+const pageStart = ref<number>(),
+  periodStart = ref<number>()
+const periodBox = ref<HTMLElement>()
+const periodWidth = ref(690)
 const container = ref<HTMLDivElement>()
 const width = ref(620)
 let observer: ResizeObserver | undefined
 onMounted(() => {
   observer = new ResizeObserver((entries) => {
-    width.value = entries[0].contentRect.width
+    for (const entry of entries) {
+      if (entry.target === periodBox.value) periodWidth.value = entry.contentRect.width
+      if (entry.target === container.value) width.value = entry.contentRect.width
+    }
   })
   if (container.value) observer.observe(container.value)
+  if (periodBox.value) observer.observe(periodBox.value)
+})
+watch([container, periodBox], ([a, b], [oldA, oldB]) => {
+  for (const target of [oldA, oldB]) if (target) observer?.unobserve(target)
+  for (const target of [a, b]) if (target) observer?.observe(target)
 })
 onUnmounted(() => observer?.disconnect())
-const batch = computed(() => Math.max(5, Math.min(31, Math.floor((width.value - 65) / 21))))
+const batch = computed(() =>
+  Math.min(38, Math.max(4, Math.floor((width.value - 62) / (width.value < 550 ? 31 : 18)))),
+)
 const offset = computed(
   () =>
+    pageStart.value ??
     Math.floor(
       Math.max(
         0,
-        period.value.rows.findIndex((x) => x.id === selected.value?.id),
+        period.value.rows.findIndex((r) => r.id === selected.value?.id),
       ) / batch.value,
     ) * batch.value,
 )
 const windowRows = computed(() => period.value.rows.slice(offset.value, offset.value + batch.value))
+const pinned = computed(
+  () => windowRows.value.find((r) => r.id === selected.value?.id) ?? windowRows.value[0],
+)
+const selectedRow = computed(() => windowRows.value.find((r) => r.id === thumb.value) ?? pinned.value)
+const group = computed(() =>
+  chart.value.groups.find((g) => g.key === (groupHover.value || selectedRow.value?.group)),
+)
+const perScreen = computed(() =>
+  periodWidth.value >= 580
+    ? chart.value.periods.length
+    : Math.max(5, Math.floor((periodWidth.value - 58) / 36)),
+)
+const from = computed(
+  () => periodStart.value ?? Math.floor(period.value.id / perScreen.value) * perScreen.value,
+)
+const until = computed(() => from.value + perScreen.value)
+const pageBins = computed(() => chart.value.periods.slice(from.value, until.value))
+function resetPosition() {
+  pageStart.value = undefined
+  periodStart.value = undefined
+  thumb.value = ''
+  groupHover.value = ''
+}
+watch([() => s.state.recordId, () => s.state.highlight, kind, batch, perScreen], resetPosition)
+s.$onAction(({ name }) => {
+  if (['reset', 'restore', 'rewind'].includes(name)) {
+    resetPosition()
+    proportional.value = false
+  }
+})
+const hasOrg = computed(
+  () => !!pinned.value && kind.value === 'stance' && hasOrganization(pinned.value.record),
+)
 const meaning = computed(() =>
   kind.value === 'stance'
     ? '按场次编号对齐，场内按参与关系 ID 排列。'
@@ -90,17 +140,36 @@ function choose(r: Aligned) {
   highlight([r], '对齐 · ' + shortEvent(r), true)
 }
 function next(n: number) {
-  const row = period.value.rows[offset.value + n * batch.value]
-  if (row) choose(row)
+  const index = offset.value + n * batch.value
+  if (period.value.rows[index]) {
+    pageStart.value = index
+    appear(undefined)
+  }
 }
 function trace() {
-  if (!selected.value) return
-  choose(selected.value)
+  if (!pinned.value) return
+  choose(pinned.value)
   emit('trace')
 }
+function actors() {
+  if (!pinned.value) return
+  const r = pinned.value
+  s.change('按同一事项核查组织和委员', {
+    alignmentKind: 'stance',
+    actorEdge: r.id,
+    source: 'journalist',
+    tab: 'stance',
+    search: '',
+    missing: false,
+    recordId: r.id,
+    focus: r.name,
+    highlight: [{ kind: 'stance', id: r.id }],
+  })
+  emit('relations')
+}
 function jumpMap() {
-  if (!selected.value) return
-  choose(selected.value)
+  if (!pinned.value) return
+  choose(pinned.value)
   emit('map')
 }
 function clear() {
@@ -142,12 +211,16 @@ function appear(v: Aligned | undefined) {
           {{ label }}
         </button>
       </div>
+      <div class="story-switch group-scale">
+        <button data-scale="count" :aria-pressed="!proportional" @click="proportional = false">条数</button>
+        <button data-scale="share" :aria-pressed="proportional" @click="proportional = true">组内占比</button>
+      </div>
       <div class="legend">
         <span v-for="p of chart.palette" :key="p.id"><i :class="'tone-' + p.id" />{{ p.label }}</span>
       </div>
     </div>
     <template v-if="chart.rows.length">
-      <div class="selection-map" :style="{ '--bins': chart.periods.length }">
+      <div class="selection-map" :style="{ '--bins': pageBins.length }">
         <div class="upset">
           <div class="set-row minor">
             <span>收录情况</span>
@@ -161,6 +234,10 @@ function appear(v: Aligned | undefined) {
             v-for="g of chart.groups"
             :key="g.key"
             :data-align-group="g.key"
+            @pointerenter="groupHover = g.key"
+            @pointerleave="groupHover = ''"
+            @focus="groupHover = g.key"
+            @blur="groupHover = ''"
             :disabled="!g.rows.length"
             :aria-label="g.name + ' ' + g.rows.length + ' 条' + activityNames[kind]"
             :aria-pressed="!!g.rows.length && g.rows.every(hit) && marked.length === g.rows.length"
@@ -179,20 +256,40 @@ function appear(v: Aligned | undefined) {
                 v-for="part of g.bands"
                 :key="part.id"
                 :class="'tone-' + part.id"
-                :style="{ width: (part.count / chart.largest) * 100 + '%' }"
+                :style="{
+                  width:
+                    (part.count / (proportional ? Math.max(1, g.rows.length) : chart.largest)) * 100 + '%',
+                }"
             /></span>
           </button>
         </div>
-        <div class="periods">
+        <div class="periods" ref="periodBox">
+          <div v-if="perScreen < chart.periods.length" class="pager bin-pages">
+            <button aria-label="更早的时段" :disabled="!from" @click="periodStart = from - perScreen">
+              <ArrowLeft :size="16" />
+            </button>
+            <span
+              >{{ kind === 'stance' ? '场次' : '周起' }} {{ pageBins[0].short }} –
+              {{ pageBins.at(-1)!.short }}　{{ Math.floor(from / perScreen) + 1 }} /
+              {{ Math.ceil(chart.periods.length / perScreen) }}</span
+            >
+            <button
+              aria-label="更晚的时段"
+              :disabled="until >= chart.periods.length"
+              @click="periodStart = until"
+            >
+              <ArrowRight :size="16" />
+            </button>
+          </div>
           <div class="bin-row minor">
             <span class="index">{{ kind === 'stance' ? '场次' : '周起' }}</span
             ><button
-              v-for="(p, j) of chart.periods"
-              :key="j"
-              :data-bin="j"
+              v-for="p of pageBins"
+              :key="p.id"
+              :data-bin="p.id"
               :disabled="!p.rows.length"
               :title="p.title + ' · ' + p.rows.length + ' 条'"
-              :aria-pressed="period.id === j"
+              :aria-pressed="period.id === p.id"
               @click="highlight(p.rows, '对齐 · ' + p.title)"
             >
               {{ p.short }}
@@ -206,7 +303,7 @@ function appear(v: Aligned | undefined) {
           >
             <span class="index">{{ g.name }}</span>
             <button
-              v-for="bin of g.bins"
+              v-for="bin of g.bins.slice(from, until)"
               :key="bin.id"
               :data-cross-cell="g.key + '-' + bin.id"
               :aria-label="bin.title + '，' + g.name + ' ' + bin.rows.length + ' 条'"
@@ -225,8 +322,21 @@ function appear(v: Aligned | undefined) {
           </div>
         </div>
       </div>
+      <div v-if="group" class="bands-readout" data-band-count>
+        <b>{{ group.name }} · {{ group.rows.length }} 条</b
+        ><span v-for="band of group.bands" :key="band.id"
+          >{{ band.label }} {{ band.count
+          }}{{
+            proportional && group.rows.length
+              ? '（' + ((100 * band.count) / group.rows.length).toFixed(1) + '%）'
+              : ''
+          }}</span
+        >
+      </div>
       <p class="story-note hint-line">
-        实心点表示收录，横条长度是条数。圆面积表示该时段的记录数。点一组或一个圆，在记者版高亮原始记录。
+        实心点表示收录。横条按{{
+          proportional ? '每组的构成百分比' : '各组条数'
+        }}，圆面积按该时段条数。点一组或一个圆，在记者版高亮。
       </p>
     </template>
     <div v-else class="story-empty">
@@ -235,8 +345,8 @@ function appear(v: Aligned | undefined) {
         解除行程锁定
       </button>
     </div>
-    <div class="story-columns aligned" ref="container">
-      <div v-if="selected" class="reader">
+    <div class="story-columns aligned">
+      <div v-if="selected" ref="container" class="reader">
         <div class="story-line">
           <h3>
             {{ period.title }}　<small>共 {{ period.rows.length }} 条</small>
@@ -262,7 +372,7 @@ function appear(v: Aligned | undefined) {
             :data-event-id="r.id"
             :title="shortEvent(r)"
             :aria-label="shortEvent(r) + '，' + patternName[r.group]"
-            :aria-pressed="r.id === selected.id"
+            :aria-pressed="r.id === selected?.id"
             :class="{ picked: hit(r), peeking: thumb === r.id }"
             @focus="appear(r)"
             @blur="appear(undefined)"
@@ -277,7 +387,9 @@ function appear(v: Aligned | undefined) {
         </div>
         <p class="story-note">
           一列一个 ID，实心为收录，空心为未收录。{{
-            marked.length ? '已选 ' + marked.length + ' 条。' : '点一列核对详情。'
+            marked.length
+              ? '本页选中 ' + windowRows.filter(hit).length + ' 条，全部时段共选 ' + marked.length + ' 条。'
+              : '点一列核对详情。'
           }}
         </p>
       </div>
@@ -293,7 +405,10 @@ function appear(v: Aligned | undefined) {
         <code>{{ selectedRow.id }}</code>
         <div class="story-links">
           <button class="story-action" @click="trace" data-align-trace>查记者版原始记录 ↘</button
-          ><button v-if="kind !== 'stance'" class="story-action" @click="jumpMap">走到地图 ↗</button>
+          ><button v-if="kind !== 'stance'" class="story-action" @click="jumpMap">去地图核查 ↗</button
+          ><button class="story-action" v-else-if="hasOrg" data-align-actors @click="actors">
+            查看同项组织 ↘
+          </button>
         </div>
       </div>
     </div>
@@ -314,7 +429,7 @@ function appear(v: Aligned | undefined) {
   background: var(--fish);
 }
 .tone-government {
-  background: var(--book-tide);
+  background: var(--book-ink);
 }
 .tone-connector,
 .tone-mixed {
@@ -601,6 +716,75 @@ function appear(v: Aligned | undefined) {
   }
   .index {
     max-width: 25px;
+  }
+}
+.group-scale {
+  gap: 14px;
+}
+.bands-readout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 17px;
+  font-size: 12px;
+  margin: 5px 0;
+}
+.bands-readout b {
+  color: var(--book-action);
+}
+.bin-pages {
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.periods {
+  min-width: 0;
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  .bin-pages {
+    position: relative;
+    top: -3px;
+    height: 22px;
+    margin: 0;
+  }
+  .periods .bin-row.minor {
+    height: 25px;
+    min-height: 25px;
+  }
+}
+@media (max-width: 760px) {
+  .periods .bin-row.minor button {
+    writing-mode: horizontal-tb;
+    font-size: 10px;
+    height: 32px;
+  }
+  .frame i {
+    width: 13px;
+    height: 13px;
+  }
+}
+@media (min-width: 981px) and (max-height: 820px) {
+  #alignment-room {
+    padding-block: 18px;
+  }
+  .alignment .story-head {
+    margin-bottom: 10px;
+  }
+  .alignment .story-head h2 {
+    font-size: 35px;
+  }
+  .selection-map {
+    --row: 43px;
+    margin: 4px 0 2px;
+  }
+  .aligned {
+    margin-top: 12px;
+  }
+  .film {
+    margin: 6px 0;
+  }
+  .frame,
+  .track-names {
+    grid-template-rows: 19px repeat(3, 26px);
   }
 }
 </style>

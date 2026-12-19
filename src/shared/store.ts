@@ -6,6 +6,7 @@ import {
   db,
   getEvidence,
   getStances,
+  hasOrganization,
   getTrips,
   getVisits,
   inScope,
@@ -88,6 +89,7 @@ const view = z
       .refine(([a, b]) => a <= b)
       .nullable(),
     tab: z.enum(['stance', 'trip']),
+    actorEdge: id.refine(hasOrganization).optional(),
     alignmentKind: z.enum(['stance', 'trip', 'visit']).optional(),
     scoreView: z.enum(['coverage', 'members']).optional(),
     restoreChart: z.enum(['curve', 'waterfall', 'orders']).optional(),
@@ -130,6 +132,7 @@ export const initialView = (): View => ({
   profileBase: undefined,
   restoreChart: 'waterfall',
   scoreView: 'coverage',
+  actorEdge: undefined,
   alignmentKind: undefined,
   missing: false,
   search: '',
@@ -400,6 +403,10 @@ export const useInvestigation = defineStore('investigation', () => {
     const fromParty = patch.source === 'TROUT' || patch.source === 'FILAH'
     const next = view.parse({
       ...state.value,
+      // 从其他章节定位记录或改变人员范围时，退出旧的同项对照。
+      ...(patch.recordId !== undefined || patch.filters || patch.focus !== undefined
+        ? { actorEdge: undefined }
+        : {}),
       ...patch,
       ...(fromParty && patch.profileBase === undefined ? { profileBase: patch.source } : {}),
     })

@@ -49,3 +49,59 @@ test('查看全部补证次序、调整路径、切换样本与计权，三种�
   await click(p, '[data-restore-chart=orders]')
   await expect(p.locator('[data-order]')).toHaveCount(1)
 })
+test('跨源交集按记录类型分别对齐，同组翻页不改变 1129 条高亮', async ({ page: p }) => {
+  for (const [kind, rows] of [
+    ['stance', [12, 42, 66, 54]],
+    ['trip', [13, 5, 176, 148]],
+    ['visit', [7, 69, 158, 1129]],
+  ] as const) {
+    await click(p, '[data-align-kind=' + kind + ']')
+    await expect(p.locator('[data-align-group] strong')).toHaveText(rows.map(String))
+  }
+  await click(p, '[data-align-group="00"]')
+  await click(p, '[data-scale=share]')
+  await expect(p.locator('[data-band-count]')).toContainText('910')
+  await exact(p, '后一组事件').click()
+  await expect(p.getByTestId('selection-chip')).toContainText('1129 个对象')
+  const r = p.locator('[data-event-id]').first()
+  const v = await r.getAttribute('data-event-id')
+  await r.click()
+  await click(p, '[data-align-trace]')
+  await expect(p.locator('.stops details[open] code')).toHaveText(v!)
+})
+test('第七场按 ID 对齐，切换来源核对委员与组织，保留焦点和原文', async ({ page: p }) => {
+  const id = 'heritage_walking_tour_Meeting_7_Discussion|Simone Kat|0'
+  await click(p, '[data-bin="6"]')
+  await click(p, '[data-event-id="' + id + '"]')
+  await expect(p.locator('[data-event-copy]')).toContainText('仅渔业方')
+  await click(p, '[data-align-actors]')
+  await expect(p.locator('[data-actor-match]')).toContainText('评分不同')
+  await expect(p.locator('[data-actor-item]')).toHaveCount(16)
+  await expect(p.locator('[data-actor-path].on')).toHaveCount(3)
+  for (const [k, n] of [
+    ['TROUT', 1],
+    ['FILAH', 2],
+    ['journalist', 3],
+  ] as const) {
+    await click(p, '[data-actor-source=' + k + ']')
+    await expect(p.locator('[data-actor-coverage]')).toContainText(n + ' / 3')
+    await expect(p.locator('[data-actor-path].on.absent')).toHaveCount(3 - n)
+  }
+  await click(p, '[data-companion]')
+  await expect(p.locator('[data-actor-coverage]')).toContainText('计划')
+  await click(p, '[data-companion]')
+  await click(p, '[data-actor-align]')
+  await expect(p.locator('[data-event-copy]')).toContainText(id)
+})
+test('移动端可到最后一场，证据位置和浏览器横向范围正确', async ({ page: p }) => {
+  await p.setViewportSize({ width: 375, height: 820 })
+  await exact(p, '全部调查章节').click()
+  await click(p, '[data-chapter=alignment-room]')
+  const later = exact(p, '更晚的时段')
+  for (let i = 0; i < 4 && (await later.isEnabled()); i++) await later.click()
+  await click(p, '[data-bin="15"]')
+  await expect(p.locator('[data-event-copy]')).toContainText('第 16 场')
+  await click(p, '[data-actor-open]')
+  await expect(p.locator('[data-actor-item]')).toHaveCount(16)
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})

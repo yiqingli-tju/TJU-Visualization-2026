@@ -7,8 +7,10 @@ import { useInvestigation } from '../../shared/store'
 import { debateId, neighborhood, originalOrder, reasonIndex, textComparison } from './model'
 import RelationFan from './RelationFan.vue'
 import PairedVoices from './PairedVoices.vue'
+import ActorStudy from './ActorStudy.vue'
+import { actors, nearby } from './actors'
 import ReasonTimeline from './ReasonTimeline.vue'
-const emit = defineEmits<{ trace: [] }>()
+const emit = defineEmits<{ trace: []; align: [] }>()
 const s = useInvestigation()
 const rows = computed(() => originalOrder(getStances(s.detailQuery)))
 const stats = computed(() => reasonIndex(s.detailQuery))
@@ -121,6 +123,21 @@ function jumpItem(id: string) {
 }
 const meetings = computed(() => new Set(activeRows.value.map((r) => r.meeting_no)).size)
 const users = computed(() => new Set(activeRows.value.map((r) => r.participant)).size)
+function openActors() {
+  const graph = actors(s.query)
+  const example = nearby(graph, s.state.recordId ?? undefined)
+  const chosen = example ?? nearby(actors({ source: 'journalist' }))
+  s.change('对照同项委员与组织', {
+    actorEdge: chosen.members[0].stance_id,
+    focus: null,
+    missing: false,
+    search: '',
+    tab: 'stance',
+    recordId:
+      chosen.members.find((r) => s.current.rows.some((a) => a.stance_id === r.stance_id))?.stance_id ?? null,
+    highlight: example ? chosen.rows.map((r) => ({ kind: 'stance', id: r.stance_id })) : [],
+  })
+}
 function trace() {
   if (current.value) {
     spotlight(current.value)
@@ -130,137 +147,148 @@ function trace() {
 </script>
 <template>
   <section id="voices-room" class="study" aria-label="Q4 理由与关系网络">
-    <header class="story-head">
-      <div>
-        <div class="chapter-tag">Q4　/　理由网络</div>
-        <h2>
-          {{
-            isDebate
-              ? network.people.length === 2
-                ? '均分为零，意见一致吗？'
-                : '另一方的意见去哪了？'
-              : '谁说了同一句话？'
-          }}
-        </h2>
-      </div>
-      <p data-testid="reason-summary">
-        {{ s.state.missing ? '记者新增' : sourceName[s.state.source] }} · {{ s.state.focus || '当前范围' }}共
-        <b>{{ stats.count }}</b> 条非空理由，逐字合并后有 <b>{{ stats.distinct }}</b> 种，另有
-        {{ stats.missing }} 条没有理由。
-      </p>
-    </header>
-    <div class="story-line commands">
-      <div v-if="!isDebate" class="story-switch">
-        <button :aria-pressed="!wordMode" @click="wordMode = false">相同原文</button
-        ><button :aria-pressed="wordMode" @click="wordMode = true">关键词</button>
-      </div>
-      <button
-        v-if="isDebate || s.state.focus || s.query.topics || s.query.meetings"
-        class="story-action"
-        @click="viewAll"
-      >
-        恢复全部委员和议题
-      </button>
-      <button
-        v-if="!isDebate"
-        class="story-action"
-        data-debate
-        title="切到记者版，改为第 7 场住房议题，显示全部委员"
-        @click="debate"
-      >
-        看第 7 场住房辩论 · 切到记者版全员 ↗
-      </button>
-    </div>
-    <PairedVoices
-      v-if="isDebate && paired"
-      :current="paired"
-      :people="network.people"
-      @speaker="show([$event], '核对 ' + $event.participant, $event.participant)"
-      @trace="openPaired"
+    <ActorStudy
+      v-if="s.state.actorEdge"
+      @trace="emit('trace')"
+      @align="emit('align')"
+      @close="s.change('回到委员理由网络', { actorEdge: undefined })"
     />
-    <div v-else class="sound">
-      <div class="story-items study-canvas">
-        <RelationFan
-          :ids="activeRows.map((r) => r.stance_id)"
-          :current="current?.stance_id"
-          @pick="selectFromNet"
-        />
-        <ReasonTimeline :rows="activeRows" :current="current?.stance_id" @pick="spotlight" />
-      </div>
-      <div class="story-items">
-        <input
-          class="find-text"
-          type="search"
-          aria-label="在当前理由中查词"
-          v-model="filterText"
-          placeholder="查找原文或词语…"
-        />
-        <div class="phrases story-list" v-if="filtered.length">
-          <button
-            v-for="(p, i) of filtered"
-            :key="p.text"
-            :data-phrase="i"
-            :aria-pressed="!!current && p.ids.includes(current.stance_id)"
-            @click="phrase(p.ids)"
-          >
-            <span lang="en">{{ p.text }}</span
-            ><b>{{ p.count }}</b>
-            <i :style="{ width: (100 * p.count) / entries[0].count + '%' }" />
-          </button>
+    <template v-else>
+      <header class="story-head">
+        <div>
+          <div class="chapter-tag">Q4　/　理由网络</div>
+          <h2>
+            {{
+              isDebate
+                ? network.people.length === 2
+                  ? '均分为零，意见一致吗？'
+                  : '另一方的意见去哪了？'
+                : '谁说了同一句话？'
+            }}
+          </h2>
         </div>
-        <p v-else class="story-empty">没有匹配的非空理由。请清空查找框或调整筛选。</p>
-        <div v-if="current" class="story-items readout">
-          <h3>{{ users }} 人 · {{ meetings }} 场 · {{ activeRows.length }} 条</h3>
-          <p class="story-quote" lang="en">{{ current.reason || '此项未提供理由。' }}</p>
-          <div class="story-line">
-            <p class="story-note">
-              第 {{ current.meeting_no }} 场 · {{ topicName[current.topic_id] }} ·
-              {{ current.item_kind === 'plan' ? '计划' : '讨论' }}
-            </p>
-            <div class="speakers">
+        <p data-testid="reason-summary">
+          {{ s.state.missing ? '记者新增' : sourceName[s.state.source] }} ·
+          {{ s.state.focus || '当前范围' }}共 <b>{{ stats.count }}</b> 条非空理由，逐字合并后有
+          <b>{{ stats.distinct }}</b> 种，另有 {{ stats.missing }} 条没有理由。
+        </p>
+      </header>
+      <div class="story-line commands">
+        <button class="story-action" @click="openActors" data-actor-open>委员与组织 · 同项对照 ↗</button>
+        <div v-if="!isDebate" class="story-switch">
+          <button :aria-pressed="!wordMode" @click="wordMode = false">相同原文</button
+          ><button :aria-pressed="wordMode" @click="wordMode = true">关键词</button>
+        </div>
+        <button
+          v-if="isDebate || s.state.focus || s.query.topics || s.query.meetings"
+          class="story-action"
+          @click="viewAll"
+        >
+          恢复全部委员和议题
+        </button>
+        <button
+          v-if="!isDebate"
+          class="story-action"
+          data-debate
+          title="切到记者版，改为第 7 场住房议题，显示全部委员"
+          @click="debate"
+        >
+          看第 7 场住房辩论 · 切到记者版全员 ↗
+        </button>
+      </div>
+      <PairedVoices
+        v-if="isDebate && paired"
+        :current="paired"
+        :people="network.people"
+        @speaker="show([$event], '核对 ' + $event.participant, $event.participant)"
+        @trace="openPaired"
+      />
+      <div v-else class="sound">
+        <div class="story-items study-canvas">
+          <RelationFan
+            :ids="activeRows.map((r) => r.stance_id)"
+            :current="current?.stance_id"
+            @pick="selectFromNet"
+          />
+          <ReasonTimeline :rows="activeRows" :current="current?.stance_id" @pick="spotlight" />
+        </div>
+        <div class="story-items">
+          <input
+            class="find-text"
+            type="search"
+            aria-label="在当前理由中查词"
+            v-model="filterText"
+            placeholder="查找原文或词语…"
+          />
+          <div class="phrases story-list" v-if="filtered.length">
+            <button
+              v-for="(p, i) of filtered"
+              :key="p.text"
+              :data-phrase="i"
+              :aria-pressed="!!current && p.ids.includes(current.stance_id)"
+              @click="phrase(p.ids)"
+            >
+              <span lang="en">{{ p.text }}</span
+              ><b>{{ p.count }}</b>
+              <i :style="{ width: (100 * p.count) / entries[0].count + '%' }" />
+            </button>
+          </div>
+          <p v-else class="story-empty">没有匹配的非空理由。请清空查找框或调整筛选。</p>
+          <div v-if="current" class="story-items readout">
+            <h3>{{ users }} 人 · {{ meetings }} 场 · {{ activeRows.length }} 条</h3>
+            <p class="story-quote" lang="en">{{ current.reason || '此项未提供理由。' }}</p>
+            <div class="story-line">
+              <p class="story-note">
+                第 {{ current.meeting_no }} 场 · {{ topicName[current.topic_id] }} ·
+                {{ current.item_kind === 'plan' ? '计划' : '讨论' }}
+              </p>
+              <div class="speakers">
+                <button
+                  v-for="r of network.people"
+                  :key="r.stance_id"
+                  :data-speaker="r.participant"
+                  :aria-pressed="r.stance_id === current.stance_id"
+                  @click="show([r], '核对 ' + r.participant, r.participant)"
+                  @mouseenter="s.hover({ kind: 'stance', id: r.stance_id })"
+                  @mouseleave="s.hover(null)"
+                >
+                  {{ shortName(r.participant) }}　{{
+                    r.sentiment === null ? '未评分' : signed(r.sentiment, 2)
+                  }}
+                </button>
+              </div>
+            </div>
+            <code>{{ current.stance_id }}</code>
+            <div class="story-links">
+              <button data-trace-voice class="story-action" @click="trace">
+                回查 {{ shortName(current.participant) }} 的原始记录 ↘
+              </button>
               <button
-                v-for="r of network.people"
-                :key="r.stance_id"
-                :data-speaker="r.participant"
-                :aria-pressed="r.stance_id === current.stance_id"
-                @click="show([r], '核对 ' + r.participant, r.participant)"
-                @mouseenter="s.hover({ kind: 'stance', id: r.stance_id })"
-                @mouseleave="s.hover(null)"
+                v-for="n in network.connected"
+                :key="n.id"
+                class="story-action"
+                :title="n.id"
+                @click="jumpItem(n.id)"
               >
-                {{ shortName(r.participant) }}　{{ r.sentiment === null ? '未评分' : signed(r.sentiment, 2) }}
+                查看关联{{ current.item_kind === 'plan' ? '讨论' : '计划' }} ↔
               </button>
             </div>
           </div>
-          <code>{{ current.stance_id }}</code>
-          <div class="story-links">
-            <button data-trace-voice class="story-action" @click="trace">
-              回查 {{ shortName(current.participant) }} 的原始记录 ↘
-            </button>
-            <button
-              v-for="n in network.connected"
-              :key="n.id"
-              class="story-action"
-              :title="n.id"
-              @click="jumpItem(n.id)"
-            >
-              查看关联{{ current.item_kind === 'plan' ? '讨论' : '计划' }} ↔
-            </button>
-          </div>
+          <p v-else class="story-empty">当前没有可见参与记录。</p>
         </div>
-        <p v-else class="story-empty">当前没有可见参与记录。</p>
       </div>
-    </div>
-    <p class="story-note explain">
-      理由按原文去重，词频按包含该词的记录数统计。同一句话可能被同一委员多次记录。<span v-if="s.state.focus"
-        >理由只看焦点委员，图中保留其他可见委员。</span
-      >
-    </p>
-    <div class="story-line story-note stats">
-      <span>真实来源 · 非空条数 / 不同原文种数</span
-      ><span v-for="r of summary" :key="r.source"
-        >{{ sourceName[r.source] }}　{{ r.count }} / {{ r.distinct }}</span
-      >
-    </div>
+      <p class="story-note explain">
+        理由按原文去重，词频按包含该词的记录数统计。同一句话可能被同一委员多次记录。<span v-if="s.state.focus"
+          >理由只看焦点委员，图中保留其他可见委员。</span
+        >
+      </p>
+      <div class="story-line story-note stats">
+        <span>真实来源 · 非空条数 / 不同原文种数</span
+        ><span v-for="r of summary" :key="r.source"
+          >{{ sourceName[r.source] }}　{{ r.count }} / {{ r.distinct }}</span
+        >
+      </div>
+    </template>
   </section>
 </template>
 <style scoped>
