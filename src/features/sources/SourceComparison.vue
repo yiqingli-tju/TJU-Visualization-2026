@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { scaleLinear } from 'd3'
+import { ArrowRight, ChartNoAxesColumn, Check } from '@lucide/vue'
+import { useInvestigation } from '../../shared/store'
+import { signed, sourceName, shortName } from '../../shared/labels'
+
+const store = useInvestigation()
+const scale = scaleLinear().domain([0, 2]).range([0, 50]).clamp(true)
+const unit = computed(() => (store.state.weighting === 'record' ? '条' : '组'))
+function mode(weighting: 'record' | 'meeting') {
+  store.change(weighting === 'record' ? '逐条等权' : '同人同场同行业合并', { weighting })
+}
+</script>
+
+<template>
+  <section class="panel scores" aria-labelledby="score-heading">
+    <div class="panel-head">
+      <h2 id="score-heading"><ChartNoAxesColumn />行业态度分差</h2>
+      <div class="seg">
+        <button :aria-pressed="unit === '条'" @click="mode('record')">逐条等权</button>
+        <button
+          title="同一委员、同一场会议、同一行业先求均值，再让各组等权"
+          :aria-pressed="unit === '组'"
+          @click="mode('meeting')"
+        >
+          按人场合并
+        </button>
+      </div>
+    </div>
+    <p class="caption">
+      旅游均分 − 渔业均分
+      <span class="help-label">{{
+        unit === '条' ? '每条有效参与记录权重相同' : '同一委员、同场、同行业先取均值'
+      }}</span>
+    </p>
+    <div class="score-grid score-axis">
+      <span>来源</span>
+      <div><span>−2</span><span>渔业较高</span><span>0</span><span>旅游较高</span><span>+2</span></div>
+      <span>分差</span>
+    </div>
+    <button
+      v-for="r in store.comparison"
+      :key="r.source"
+      class="score-grid score-row"
+      :data-score="r.source"
+      :aria-pressed="store.state.source === r.source"
+      @click="store.chooseSource(r.source)"
+    >
+      <span><Check v-if="store.state.source === r.source" />{{ sourceName[r.source] }}</span>
+      <span class="diverge">
+        <i
+          v-if="r.gap !== null"
+          :class="r.gap >= 0 ? 'tourism' : 'fishing'"
+          :style="{ width: scale(Math.abs(r.gap)) + '%', left: (r.gap >= 0 ? 50 : 50 - scale(-r.gap)) + '%' }"
+        ></i>
+      </span>
+      <strong :class="r.gap === null ? 'muted' : r.gap >= 0 ? 'pos' : 'neg'">{{ signed(r.gap) }}</strong>
+    </button>
+    <div class="means">
+      <span v-for="k in ['tourism', 'fishing'] as const" :key="k" :class="k">
+        <i class="dot"></i>{{ k === 'tourism' ? '旅游' : '渔业' }}
+        <b>{{ signed(store.current[k].mean) }}</b>
+        <small
+          >{{ store.current[k].count }} 条{{
+            unit === '组' ? ' / ' + store.current[k].groups + ' 组' : ''
+          }}</small
+        >
+      </span>
+    </div>
+    <div class="between score-foot">
+      <span
+        >{{ sourceName[store.state.source] }}计入 {{ store.current.ids.length }} /
+        {{ store.current.rows.length }} 条</span
+      >
+      <span v-if="store.focusedScore && store.state.focus" class="focus-comparison">
+        {{ shortName(store.state.focus) }} 个人分差 {{ signed(store.focusedScore.gap) }}
+      </span>
+      <label
+        ><input
+          type="checkbox"
+          :checked="store.state.excludeHousing"
+          @change="
+            store.change(store.state.excludeHousing ? '恢复住房议题' : '排除住房议题', {
+              excludeHousing: !store.state.excludeHousing,
+            })
+          "
+        />排除住房议题</label
+      >
+    </div>
+    <p class="notice" v-if="store.current.gap === null">至少一个行业没有有效评分，分差不可比。</p>
+    <div v-if="store.simulation" class="sim-line" data-testid="simulation">
+      <span>名单模拟</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b
+      ><ArrowRight /><b>{{ signed(store.simulation.after.gap) }}</b>
+      <button class="plain" @click="store.setRoster(null)">退出模拟</button>
+    </div>
+  </section>
+</template>
