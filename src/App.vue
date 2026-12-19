@@ -30,10 +30,8 @@ import InvestigationScene from './shared/components/InvestigationScene.vue'
 import SourceThreads from './shared/components/SourceThreads.vue'
 import SeaField from './shared/components/SeaField.vue'
 import type { Edition } from './features/activities/atlas'
-import { signed } from './shared/labels'
 import './shared/workbook.css'
 import './shared/investigation.css'
-import SourceMatrix from './features/sources/SourceMatrix.vue'
 import RestoreSteps from './features/sources/RestoreSteps.vue'
 import RulePlot from './features/sources/RulePlot.vue'
 import PortraitStudy from './features/people/PortraitStudy.vue'
@@ -241,17 +239,7 @@ const selectionLabel = computed(() => {
           <Highlighter />{{ selectionLabel }}<X />
         </button>
       </div>
-      <InvestigationScene id="scores-room" class="chapter argument" label="两方的指控">
-        <div class="chapter-copy">
-          <div class="chapter-tag">01　/　材料对照</div>
-          <h2>两份指控，<br />哪一方有据？</h2>
-          <p>固定算法，比较四种来源。再固定来源，换一种计权方法。</p>
-          <p class="pull-number">{{ signed(store.current.gap) }}</p>
-          <p>{{ sourceName[store.state.source] }} · 旅游均分减渔业均分</p>
-        </div>
-        <SourceComparison />
-        <SourceMatrix @trace="openTrace"/>
-      </InvestigationScene>
+      <SourceComparison @trace="openTrace" />
       <RestoreSteps @trace="openTrace"/>
       <RulePlot @trace="openTrace"/>
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">

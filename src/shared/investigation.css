@@ -12,10 +12,10 @@
 .workbook :is(.book-tools,.book-logo){flex-shrink:0}
 .workbook .argument{flex-wrap:wrap;gap:36px 4vw}
 .workbook .argument>.scores{min-width:0}
-.workbook .study{width:min(88%,1390px);margin:auto;position:relative;padding:clamp(45px,7.5vh,98px) 0;scroll-margin-top:124px;color:var(--book-ink)}
+.workbook .study{width:min(88%,1390px);margin:auto;position:relative;padding:clamp(30px,5vh,74px) 0;scroll-margin-top:124px;color:var(--book-ink)}
 .study::before{content:'';position:absolute;height:1px;left:0;right:0;top:0;background:linear-gradient(90deg,transparent,var(--book-hair),transparent)}
 .story-head,.story-line,.story-links,.story-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.story-head{align-items:end;margin-bottom:30px}
+.story-head{align-items:end;margin-bottom:24px}
 .story-head h2{font:600 clamp(29px,3.4vw,58px)/1.32 var(--book-title);letter-spacing:-.04em;margin:9px 0 0;display:block}
 .story-head p,.story-read{font-size:clamp(14px,1.07vw,17px);max-width:35em;line-height:1.85;color:var(--book-muted)}
 .story-read b,.story-head p b{color:var(--book-action);font-weight:650}

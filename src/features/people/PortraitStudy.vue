@@ -5,6 +5,7 @@ import {getEvidence} from '../../shared/data'
 import {signed,sourceName,shortName,zoneName} from '../../shared/labels'
 import {omissions,portrait,reporterMembers,type Party} from './model'
 import type { Source,Visit } from '../../shared/types'
+import VisitFlow from './VisitFlow.vue'
 const emit=defineEmits<{trace:[],atlas:[]}>()
 const s=useInvestigation()
 const party=ref<Party>('TROUT')
@@ -26,6 +27,10 @@ function choose(name:string,source:Source=s.state.source){
 function showMissing(rows:Visit[],name=selected.value){
  if(!rows.length)return
  s.change('记者版 · '+shortName(name)+' 的新增到访',{source:'journalist',focus:name,tab:'trip',recordId:rows[0].trip_id,missing:false,search:'',highlight:rows.map(v=>({kind:'visit' as const,id:v.visit_id}))})
+}
+function seeMap(){
+ if(visitSample.value&&!person.value.additions.visits.some(v=>s.marked('visit',v.visit_id)))showMissing([visitSample.value])
+ emit('atlas')
 }
 function seeTrip(){
  if(visitSample.value){showMissing([visitSample.value]);emit('trace')}
@@ -59,13 +64,12 @@ function seeMeeting(){
   <button v-if="person.additions.stances.length" class="story-action" @click="seeMeeting">查阅 {{person.additions.stances.length}} 条新增参与 ↘</button>
  </div>
  <div class="story-items">
-  <h3>新增到访去了哪里？</h3>
-  <div class="story-list"><button v-for="z of person.zones" :key="z.zone" :data-delta-zone="z.zone" @click="showMissing(z.rows)">{{zoneName[z.zone]||z.zone}}<span class="bar"><i :style="{width:z.rows.length/person.zones[0].rows.length*100+'%'}"></i></span><b>+{{z.rows.length}}</b></button></div>
+  <VisitFlow :person="person" @pick="showMissing($event)"/>
   <template v-if="visitSample"><p class="story-note">{{visitSample.time}}　{{getEvidence('place',visitSample.place_id)?.name}}<br/><code>{{visitSample.visit_id}}</code></p>
-   <div class="story-links"><button class="story-action" @click="seeTrip">查行程原文 ↘</button><button class="story-action" @click="emit('atlas')">去地图看高亮 ↗</button></div>
+   <div class="story-links"><button class="story-action" @click="seeTrip">查行程原文 ↘</button><button class="story-action" @click="seeMap">去地图看高亮 ↗</button></div>
   </template>
   <p v-else class="story-empty">本次对照没有新增到访。</p>
- </div>
+  </div>
  </div>
  <div class="story-columns omissions">
   <div class="story-items">
@@ -83,8 +87,8 @@ function seeMeeting(){
  </section>
 </template>
 <style scoped>
-.profile,.omissions{margin-top:34px}
-.portrait{display:grid;width:100%;grid-template-columns:70px repeat(3,1fr) 87px;gap:19px;text-align:right;align-items:center;color:var(--book-muted)}
+.profile{margin-top:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);align-items:center;gap:4vw}.omissions{margin-top:45px}
+.portrait{display:grid;width:100%;grid-template-columns:61px repeat(3,1fr) 83px;gap:12px;text-align:right;align-items:center;color:var(--book-muted)}
 .legends{font-size:12px}.stats{height:48px;padding:4px 0}
 .stats[aria-pressed=true],.stats:hover{color:var(--book-action)}
 .stats div{position:relative;padding-bottom:5px;font:520 18px var(--book-mono)}
@@ -95,5 +99,6 @@ function seeMeeting(){
 .bar{flex:1;height:6px;background:var(--muteline);position:relative;align-self:center}
 .bar i{position:absolute;left:0;height:100%;background:var(--book-tide)}
 .loss .bar i{background:var(--book-action)}
+@media(max-width:970px){.profile{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.portrait{grid-template-columns:52px repeat(3,1fr) 64px;gap:8px;font-size:12px}.loss{grid-template-columns:55px 1fr 72px 48px;gap:6px;font-size:11px}.stats div{font-size:14px}}
 </style>
