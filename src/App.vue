@@ -119,7 +119,7 @@ const selectionLabel = computed(() => {
             </g></svg
           >Oceanus
         </button>
-        <ChapterNav @jump="jump" @atlas="launch"/>
+        <ChapterNav @jump="jump" @atlas="launch" />
         <div class="book-tools">
           <button
             class="quiet"
@@ -230,13 +230,18 @@ const selectionLabel = computed(() => {
         </button>
       </div>
       <SourceComparison @trace="openTrace" />
-      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')"/>
-      <RulePlot @trace="openTrace"/>
+      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')" />
+      <RulePlot @trace="openTrace" />
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
         <ActivityTable ref="activity" v-model:edition="edition" />
       </InvestigationScene>
-      <PortraitStudy @trace="openTrace" @atlas="launch" @sample="jump('sampling-room')" @voices="jump('voices-room')"/>
-      <VoiceStudy @trace="openTrace"/>
+      <PortraitStudy
+        @trace="openTrace"
+        @atlas="launch"
+        @sample="jump('sampling-room')"
+        @voices="jump('voices-room')"
+      />
+      <VoiceStudy @trace="openTrace" />
       <RosterStudy @picker="roster?.open()" />
       <InvestigationScene id="evidence-room" class="chapter traces" label="个人与证据">
         <div class="chapter-copy">
@@ -268,6 +273,14 @@ const selectionLabel = computed(() => {
         旅游方 TROUT 指责委员会偏向渔业，渔业方 FILAH 则质疑旅游业受到优待。双方并集按关系 ID
         去重。记者版还包含额外记录，覆盖更广，仍可能有遗漏。
       </p>
+      <h3>从目录进入调查</h3>
+      <p>
+        行业分差可选择某一来源、某一委员。补回证据会按选定次序重算分差，只在对照图中预览。点一位新增委员，才会在证据区定位对应的记录。
+      </p>
+      <p>
+        口径检验的 16
+        列分别代表一组规则。点击下方任一圆点，上方的两个菱形会标出仅有一项规则不同的两列，点击对应数值可切换到该口径。
+      </p>
       <h3>查看委员与证据</h3>
       <p>
         点击委员行，明细定位到这个人，整体分差不变。需要缩小统计范围时用“筛选条件”。会议与行程分开筛选，只有第
@@ -278,10 +291,15 @@ const selectionLabel = computed(() => {
         重置后选渔业方，点击“锁定行程”，再切到记者版。留意相同的 189
         次行程能看到多少地点。锁定的集合与新材料取交集，解除锁定可重新查看全量。
       </p>
+      <h3>核对个人活动和原话</h3>
+      <p>
+        个人画像的两条来源选项控制对照基准。点区域可查看每一条新增到访。理由网络按相同原话或关键词对照。点「第
+        7 场住房辩论」可比较同一次讨论里态度相反的两人。
+      </p>
       <h3>试一次换人</h3>
       <p>
-        以旅游方的三名委员为参照，在记者版中换入
-        Simone。模拟只改变假设名单，保留真实来源。切换计权方式，检查判断是否稳定。
+        以旅游方的三名委员为参照，在记者版中换入 Simone。打开「换人实验」还可比较全部 20
+        份名单，预览不改变选择。应用模拟后保留真实来源。切换计权方式，检查判断是否稳定。
       </p>
       <h3>复现结果</h3>
       <p>

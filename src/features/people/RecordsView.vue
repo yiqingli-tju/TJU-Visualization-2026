@@ -7,10 +7,37 @@ import { reasons } from '../../shared/analytics'
 import { getStances } from '../../shared/data'
 const store = useInvestigation()
 const size = 6
-const page = computed(() =>
-  Math.max(0, Math.floor(store.records.findIndex((r) => r.id === store.selected?.id) / size)),
+const onlyMarked = ref(false)
+const markedRows = computed(() => store.records.filter((r) => store.marked(r.kind, r.id) === 'direct'))
+const narrowed = computed(() => onlyMarked.value && markedRows.value.length > 0)
+const listing = computed(() => (narrowed.value ? markedRows.value : store.records))
+function toggleList() {
+  onlyMarked.value = !narrowed.value
+  if (narrowed.value && !markedRows.value.some((r) => r.id === store.selected?.id)) {
+    store.change('定位高亮列表首条', { recordId: markedRows.value[0].id })
+  }
+}
+// 仅改变明细的分页范围，保持全局计分与选中对象不变。
+watch(
+  () =>
+    JSON.stringify([
+      store.state.tab,
+      store.state.source,
+      store.state.search,
+      store.state.filters,
+      store.state.focus,
+      store.state.missing,
+      store.state.highlight,
+    ]),
+  () => {
+    onlyMarked.value = false
+  },
 )
-const rows = computed(() => store.records.slice(page.value * size, (page.value + 1) * size))
+
+const page = computed(() =>
+  Math.max(0, Math.floor(listing.value.findIndex((r) => r.id === store.selected?.id) / size)),
+)
+const rows = computed(() => listing.value.slice(page.value * size, (page.value + 1) * size))
 const summary = computed(() => reasons(getStances(store.detailQuery)))
 const search = ref('')
 watch(
@@ -21,6 +48,7 @@ watch(
   { immediate: true },
 )
 store.$onAction(({ name }) => {
+  if (name === 'reset' || name === 'restore' || name === 'rewind') onlyMarked.value = false
   if (name === 'reset') search.value = ''
 })
 function switchView(tab: 'stance' | 'trip') {
@@ -32,7 +60,7 @@ function find() {
   store.change(text ? '查找 ' + text : '清空查找', { search: text, recordId: null })
 }
 function turn(delta: number) {
-  const record = store.records[(page.value + delta) * size]
+  const record = listing.value[(page.value + delta) * size]
   if (record) store.change('明细第 ' + (page.value + 1 + delta) + ' 页', { recordId: record.id })
 }
 </script>
@@ -87,6 +115,18 @@ function turn(delta: number) {
       >
       <span v-else-if="store.state.tab === 'trip'">按行程 ID 排列</span>
     </div>
+    <button
+      v-if="markedRows.length && markedRows.length < store.records.length"
+      data-limit-records
+      class="plain ac-marked-list"
+      :aria-pressed="narrowed"
+      @click="toggleList"
+    >
+      {{
+        narrowed ? '显示全部 ' + store.records.length + ' 条' : '只列高亮的 ' + markedRows.length + ' 条'
+      }}
+      · 仅改变明细
+    </button>
     <div class="rec-grid column-labels" :class="store.state.tab">
       <template v-if="store.state.tab === 'stance'"
         ><span>场次</span><span>委员</span><span>议题</span><span>行业</span><span>评分</span></template
@@ -137,18 +177,16 @@ function turn(delta: number) {
     </button>
     <div v-if="!rows.length" class="empty">当前条件下没有可见记录。请切换来源或调整筛选。</div>
     <div class="between pages" v-else>
-      <small
-        >第 {{ page * size + 1 }}–{{ page * size + rows.length }} 条，共 {{ store.records.length }} 条</small
-      >
+      <small>第 {{ page * size + 1 }}–{{ page * size + rows.length }} 条，共 {{ listing.length }} 条</small>
       <div class="row">
         <button class="icon" aria-label="上一页" :disabled="page === 0" @click="turn(-1)">
           <ChevronLeft />
         </button>
-        <span>{{ page + 1 }} / {{ Math.ceil(store.records.length / size) }}</span>
+        <span>{{ page + 1 }} / {{ Math.ceil(listing.length / size) }}</span>
         <button
           class="icon"
           aria-label="下一页"
-          :disabled="(page + 1) * size >= store.records.length"
+          :disabled="(page + 1) * size >= listing.length"
           @click="turn(1)"
         >
           <ChevronRight />
@@ -157,3 +195,11 @@ function turn(delta: number) {
     </div>
   </section>
 </template>
+
+<style scoped>
+.ac-marked-list {
+  margin: 0 0 9px;
+  color: var(--book-action);
+  font-size: 12px;
+}
+</style>

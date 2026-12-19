@@ -96,8 +96,14 @@ const inclusion = computed(() => {
         </div>
         <h3 class="visit-title"><MapPin />可见到访 {{ store.visits.length }} 条</h3>
         <ul class="stops">
-          <li v-for="v in store.visits" :key="v.visit_id">
-            <details>
+          <li
+            v-for="v in store.visits"
+            :key="v.visit_id"
+            :class="{ selectedVisit: store.marked('visit', v.visit_id) === 'direct' }"
+          >
+            <details
+              :open="store.state.highlight[0]?.kind === 'visit' && store.state.highlight[0].id === v.visit_id"
+            >
               <summary>
                 <b>{{ v.time.slice(5, 16) }}</b
                 >{{ v.tied_time ? ' 同刻　' : '　' }}{{ zoneName[v.zone || ''] ?? '未知区域' }}
@@ -139,3 +145,10 @@ const inclusion = computed(() => {
     </template>
   </section>
 </template>
+
+<style scoped>
+.selectedVisit {
+  box-shadow: inset 2px 0 0 var(--book-action);
+  padding-left: 8px;
+}
+</style>

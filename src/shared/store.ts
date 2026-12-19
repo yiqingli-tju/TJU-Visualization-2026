@@ -90,10 +90,15 @@ const view = z
     tab: z.enum(['stance', 'trip']),
     activityMode: z.enum(['counts', 'time']),
     // 可选，旧版 v2 快照沿用默认补证顺序。只记录分析者选的顺序，不改真实样本。
-    restoration: z.object({
-      source:z.enum(['TROUT','FILAH','union']),
-      order:z.array(member).max(6).refine(xs=>xs.length===new Set(xs).size),
-    }).optional(),
+    restoration: z
+      .object({
+        source: z.enum(['TROUT', 'FILAH', 'union']),
+        order: z
+          .array(member)
+          .max(6)
+          .refine((xs) => xs.length === new Set(xs).size),
+      })
+      .optional(),
     missing: z.boolean(),
     search: z.string().max(120),
     recordId: id.nullable(),
