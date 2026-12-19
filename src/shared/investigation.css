@@ -363,3 +363,134 @@
     margin-top: 12px;
   }
 }
+.features-launch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  align-items: center;
+  margin-top: 15px;
+}
+.features-launch button {
+  font-size: 14px;
+  gap: 4px;
+  padding: 4px 0;
+  color: var(--book-muted);
+}
+.features-launch .feature-lead {
+  font-weight: 650;
+  color: var(--book-action);
+}
+.features-launch button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 790px) {
+  .features-launch {
+    margin-top: 6px;
+    gap: 6px 11px;
+  }
+  .features-launch button {
+    font-size: 12px;
+  }
+}
+/* 电脑投影时，沿用同一坐标和文字层级，固定导览栏下方留出操作空间。 */
+@media (min-width: 1050px) and (max-height: 975px) {
+  .workbook:has(.tour.spotlight) main .study {
+    padding-block: 17px;
+  }
+  .workbook:has(.tour.spotlight) .story-head h2 {
+    font-size: 38px;
+  }
+  .workbook:has(.tour.spotlight) .story-head {
+    margin-bottom: 12px;
+  }
+  .workbook:has(.tour.spotlight) .story-head p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .workbook:has(.tour.spotlight) .alignment .selection-map {
+    --row: 48px;
+  }
+  .workbook:has(.tour.spotlight) .member .chart,
+  .workbook:has(.tour.spotlight) .members-study .member:not(.lines) {
+    min-height: 55px;
+    height: 55px;
+  }
+}
+@media (min-width: 1050px) and (max-height: 820px) {
+  .workbook:has(.tour.spotlight) main .study {
+    padding-block: 11px;
+  }
+  .workbook:has(.tour.spotlight) .story-head h2 {
+    font-size: 31px;
+  }
+  .workbook:has(.tour.spotlight) .story-head {
+    margin-bottom: 7px;
+  }
+  .workbook:has(.tour.spotlight) .story-head p {
+    font-size: 13px;
+  }
+  .workbook:has(.tour.spotlight) .member .chart,
+  .workbook:has(.tour.spotlight) .members-study .member:not(.lines) {
+    min-height: 48px;
+    height: 48px;
+  }
+  .workbook:has(.tour.spotlight) .member .mean b {
+    font-size: 10px;
+  }
+  .workbook:has(.tour.spotlight) .story-items {
+    gap: 6px !important;
+  }
+  .workbook:has(.tour.spotlight) .story-read {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .workbook:has(.tour.spotlight) .story-note {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .workbook:has(.tour.spotlight) .orders .effect {
+    height: 41px;
+  }
+  .workbook:has(.tour.spotlight) .orders .track {
+    height: 30px;
+  }
+  .workbook:has(.tour.spotlight) .orders .sequence {
+    height: 50px;
+    margin-bottom: 41px;
+  }
+  .workbook:has(.tour.spotlight) .orders .cap strong {
+    margin-top: 56px;
+  }
+  .workbook:has(.tour.spotlight) .alignment .selection-map {
+    --row: 36px;
+  }
+  .workbook:has(.tour.spotlight) .alignment .aligned {
+    margin-top: 5px;
+  }
+  .workbook:has(.tour.spotlight) .alignment .frame,
+  .workbook:has(.tour.spotlight) .track-names {
+    grid-template-rows: 18px repeat(3, 22px);
+  }
+  .workbook:has(.tour.spotlight) .testimony {
+    gap: 4px;
+  }
+  .workbook:has(.tour.spotlight) .testimony .excerpt {
+    font-size: 16px;
+  }
+  .workbook:has(.tour.spotlight) .testimony .voice {
+    padding: 4px 0 2px;
+  }
+  .workbook:has(.tour.spotlight) .breakdown .trace-row {
+    min-height: 29px;
+  }
+  .workbook:has(.tour.spotlight) .breakdown .intro {
+    margin-bottom: 10px;
+  }
+  .workbook:has(.tour.spotlight) .study .story-quote {
+    font-size: 17px;
+  }
+  .workbook:has(.tour.spotlight) .bridge .bars {
+    height: 180px;
+  }
+}

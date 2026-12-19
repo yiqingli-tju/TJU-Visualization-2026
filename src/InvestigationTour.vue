@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef } from 'vue'
+import { featureStops } from './features/sources/lead'
+import { computed, nextTick, ref, shallowRef } from 'vue'
 import { ArrowLeft, ArrowRight, X } from '@lucide/vue'
 import { initialView, useInvestigation, type Snapshot, type View } from './shared/store'
 import { getStances, getVisits } from './shared/data'
@@ -7,7 +8,7 @@ import { debateId } from './features/people/model'
 import { trialRoster } from './features/people/rosters'
 
 const s = useInvestigation()
-const stepLabels = ['指控', '补证', '口径', '活动', '画像', '取样', '原话', '换人']
+const overviewLabels = ['指控', '补证', '口径', '活动', '画像', '取样', '原话', '换人']
 const emit = defineEmits<{ jump: [section: string] }>()
 const index = ref(-1)
 const prior = shallowRef<Snapshot>()
@@ -18,7 +19,7 @@ interface Stop {
   hint: string
   patch: () => Partial<View>
 }
-const stages: Stop[] = [
+const overview: Stop[] = [
   {
     question: 'Q1',
     section: 'scores-room',
@@ -96,9 +97,12 @@ const stages: Stop[] = [
     patch: () => ({ source: 'TROUT', roster: [...trialRoster] }),
   },
 ]
+const feature = ref(false)
+const stages = computed(() => (feature.value ? featureStops : overview))
+const stepLabels = computed(() => (feature.value ? featureStops.map((x) => x.label) : overviewLabels))
 function show(n: number) {
-  if (!stages[n]) return
-  const stage = stages[n]
+  if (!stages.value[n]) return
+  const stage = stages.value[n]
   index.value = n
   s.hover(null)
   s.change('导览 ' + (n + 1) + ' · ' + stage.question + ' · ' + stage.hint, {
@@ -107,12 +111,13 @@ function show(n: number) {
   })
   emit('jump', stage.section)
 }
-function start() {
+function start(withFeature = false, step = 0) {
+  feature.value = withFeature
   if (!prior.value) {
     prior.value = s.capture('导览前的调查')
     position = window.scrollY
   }
-  show(0)
+  show(step)
 }
 function end(restore: boolean) {
   const snapshot = prior.value
@@ -133,7 +138,7 @@ s.$onAction(({ name, after }) => {
 defineExpose({ start })
 </script>
 <template>
-  <aside v-if="index >= 0" class="tour" aria-label="调查导览">
+  <aside v-if="index >= 0" class="tour" :class="{ spotlight: feature }" aria-label="调查导览">
     <div class="tour-content">
       <div data-testid="guide-step" aria-live="polite">
         <b>{{ index + 1 }} / {{ stages.length }}　{{ stages[index].question }}</b

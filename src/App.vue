@@ -40,6 +40,7 @@ import PortraitStudy from './features/people/PortraitStudy.vue'
 import VoiceStudy from './features/people/VoiceStudy.vue'
 import RosterStudy from './features/people/RosterStudy.vue'
 
+import { leadCount } from './features/sources/lead'
 import InvestigationTour from './InvestigationTour.vue'
 const tour = ref<InstanceType<typeof InvestigationTour>>()
 const store = useInvestigation()
@@ -77,6 +78,29 @@ function jump(id: string) {
     document.getElementById(id)?.scrollIntoView({ block: 'start' })
   })
 }
+function startLink() {
+  const [, mode] = location.hash.split('/')
+  if (location.hash === '#weekly' || location.hash === '#weekly/night') {
+    if (mode === 'night') edition.value = 'night'
+    sWeekly()
+  } else if (location.hash === '#simone') {
+    tour.value?.start(true)
+  }
+}
+function sWeekly() {
+  store.change('打开每周到访螺旋', {
+    alignmentLayout: 'week',
+    alignmentKind: 'visit',
+    weekSubset: 'all',
+    weekDate: undefined,
+  })
+  jump('alignment-room')
+}
+onMounted(() => {
+  startLink()
+  window.addEventListener('hashchange', startLink)
+})
+onUnmounted(() => window.removeEventListener('hashchange', startLink))
 function launch() {
   activity.value?.openEdition(edition.value)
 }
@@ -207,6 +231,12 @@ const selectionLabel = computed(() => {
             <button v-else @click="openTrace">核对原始记录 <ArrowDown /></button>
             <button @click="launch">进入活动图谱 <ArrowUpRight /></button>
           </div>
+          <div class="features-launch">
+            <button class="feature-lead" data-feature-start @click="tour?.start(true)">
+              <span>从 {{ leadCount }} 条追到一句话</span><ArrowUpRight :size="15" />
+            </button>
+            <button data-week-start @click="sWeekly">到访周螺旋 <ArrowUpRight :size="15" /></button>
+          </div>
           <button
             class="walkthrough"
             data-guide-start
@@ -312,7 +342,7 @@ const selectionLabel = computed(() => {
       </p>
       <h3>从目录进入调查</h3>
       <p>
-        行业分差可选择某一来源、某一委员。补回证据会按选定次序重算分差，只在对照图中预览。点一位新增委员，才会在证据区定位对应的记录。
+        行业分差可选择某一来源、某一委员。补回证据会按选定次序重算分差。瀑布图的大字为累计分差，名字下方是这一步增加或减少的量。点「拆分证据」可单独检验该步的一个议题、一个场次或一条记录。点一位新增委员，才会在证据区定位对应的记录。
       </p>
       <p>
         事件对齐把三份材料放在同一排。先看两方都没收录的记录有多少，再点场次或日期，选下方一列回查原始

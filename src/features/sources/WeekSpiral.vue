@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { useInvestigation } from '../../shared/store'
-import { rowTitles, type Aligned, type Unit } from './alignment'
+import { type Aligned, type Unit } from './alignment'
 import { dateModes, polar, strand, weekly, calendar } from './week'
 const props = defineProps<{ rows: Aligned[]; kind: Unit }>()
 const emit = defineEmits<{ mark: [rows: Aligned[], label: string]; map: [] }>()
@@ -41,9 +41,6 @@ const cycles = computed(() =>
     ...d,
     values: d.counts.map((n, j) => strand(d.index, j, n / result.value.limit)),
   })),
-)
-const maxShare = computed(() =>
-  Math.max(0.01, ...result.value.summary.flatMap((v) => v.shares.map((n) => n ?? 0))),
 )
 const name = computed(() => (props.kind === 'visit' ? '到访' : '行程'))
 const choose = (i: number) => {
@@ -169,7 +166,7 @@ function inspect(geo = false) {
       </div>
       <div class="hist">
         <div class="labels">
-          <span>占各自总量</span>
+          <span>占比 · 100%</span>
           <span v-for="k of lanes" :class="'channel-' + k" :key="k"
             >{{ titles[k] }} <b>{{ result.totals[k] }}</b></span
           >
@@ -192,7 +189,7 @@ function inspect(geo = false) {
               v-for="k of lanes"
               :key="k"
               :class="'channel-' + k"
-              :style="{ height: ((result.summary[i].shares[k] ?? 0) / maxShare) * 100 + '%' }"
+              :style="{ height: (result.summary[i].shares[k] ?? 0) * 100 + '%' }"
               :title="fonts[k] + ' ' + percent(result.summary[i].shares[k])"
             ></i>
           </span>
@@ -239,7 +236,7 @@ function inspect(geo = false) {
       </div>
       <p class="story-note">
         从 {{ calendar[0].date.slice(5) }} 起由内向外顺时针，每圈七天，弧段角度代表当天数量，单日上限
-        {{ result.limit }} 条。小柱比较各来源内部的占比，数字为条数。
+        {{ result.limit }} 条。小柱共用 0–100% 标尺，数字为记录条数。
       </p>
       <p class="story-note">
         原始年份 0040 按 2040 解释，涉及当前 {{ result.corrected }} /
@@ -337,7 +334,7 @@ text.count {
 .hist .labels {
   display: grid;
   gap: 0;
-  grid-template-rows: 83px 31px repeat(3, 22px);
+  grid-template-rows: 102px 31px repeat(3, 22px);
   justify-content: stretch;
   text-align: center;
   font: 12px var(--book-mono);
@@ -362,6 +359,7 @@ text.count {
   box-shadow: inset 0 -2px var(--book-action);
 }
 .bars {
+  border-top: 1px dotted var(--book-hair);
   height: 100%;
   display: flex;
   align-items: end;

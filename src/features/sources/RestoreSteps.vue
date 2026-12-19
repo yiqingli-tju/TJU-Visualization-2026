@@ -90,7 +90,15 @@ function inspect() {
     <header class="story-head">
       <div>
         <div class="chapter-tag">Q3　/　补回证据</div>
-        <h2 id="addtitle">谁改变了判断？</h2>
+        <h2 id="addtitle">
+          {{
+            mode === 'detail'
+              ? '少了哪组证据会改判？'
+              : mode === 'orders'
+                ? '先补谁，重要吗？'
+                : '谁改变了判断？'
+          }}
+        </h2>
       </div>
       <p>
         从{{ sourceName[source] }}的 <b>{{ view.original.length }}</b> 条到记者版的
