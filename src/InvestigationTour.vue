@@ -7,6 +7,7 @@ import { debateId } from './features/people/model'
 import { trialRoster } from './features/people/rosters'
 
 const s = useInvestigation()
+const stepLabels = ['指控', '补证', '口径', '活动', '画像', '取样', '原话', '换人']
 const emit = defineEmits<{ jump: [section: string] }>()
 const index = ref(-1)
 const prior = shallowRef<Snapshot>()
@@ -142,13 +143,13 @@ defineExpose({ start })
         <button
           v-for="(stage, n) in stages"
           :key="n"
-          :aria-label="'导览第 ' + (n + 1) + ' 步 · ' + stage.question"
+          :aria-label="'导览第 ' + (n + 1) + ' 步 · ' + stage.question + ' ' + stepLabels[n]"
           :title="stage.hint"
           :data-guide-index="n"
           :aria-current="index === n ? 'step' : undefined"
-          @click="show(n)"
+          @click="n === index ? emit('jump', stage.section) : show(n)"
         >
-          <i />
+          <span>{{ stepLabels[n] }}</span>
         </button>
         <button
           data-guide-next
@@ -160,7 +161,7 @@ defineExpose({ start })
         </button>
       </nav>
       <div class="tour-actions">
-        <button @click="show(index)">定位本步</button>
+        <button data-guide-locate @click="emit('jump', stages[index].section)">定位本步</button>
         <button data-guide-back @click="end(true)">返回原调查</button>
         <button @click="end(false)" aria-label="保留当前状态并结束导览">留在此步 <X /></button>
       </div>
@@ -202,19 +203,16 @@ nav button {
   min-width: 21px;
   min-height: 28px;
 }
-nav i {
-  height: 5px;
-  width: 5px;
-  background: currentColor;
-  border-radius: 50%;
-  opacity: 0.6;
+nav button span {
+  font-size: 12px;
+  opacity: 0.72;
+  padding: 4px 7px;
 }
-nav [aria-current] i {
+nav [aria-current] span {
   opacity: 1;
-  width: 9px;
-  height: 9px;
-  outline: 1px solid;
-  outline-offset: 3px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  font-weight: 700;
 }
 .tour button:hover {
   text-decoration: underline;
@@ -223,17 +221,34 @@ nav [aria-current] i {
 .tour button {
   min-height: 30px;
 }
-@media (max-width: 1060px) {
+.tour button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+@media (max-width: 1240px) {
   .tour-content {
     justify-content: center;
     font-size: 12px;
-    gap: 2px 16px;
+    gap: 2px 14px;
   }
   .tour-actions {
-    gap: 12px;
+    gap: 11px;
+  }
+  nav button span {
+    font-size: 11px;
+    padding: 4px;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 1050px) {
+  .tour-content > div:first-child {
+    width: 100%;
+    text-align: center;
+  }
+  .tour-content {
+    padding: 6px 0;
+  }
+}
+@media (max-width: 670px) {
   .tour-content {
     font-size: 11px;
   }
@@ -244,14 +259,44 @@ nav [aria-current] i {
   .tour b {
     font-size: 11px;
   }
-  nav button {
-    min-width: 27px;
+  nav button span {
+    font-size: 11px;
+    padding: 3px;
+  }
+}
+@media (max-height: 500px) {
+  .tour-content > div:first-child {
+    display: none;
+  }
+  .tour-content {
+    padding: 0;
+    min-height: 34px;
   }
 }
 :global(.workbook:has(.tour)) {
-  padding-bottom: 128px;
+  padding-bottom: 148px;
 }
-:global(.workbook:has(.tour) main) {
-  scroll-padding-bottom: 124px;
+:global(html:has(.tour)) {
+  scroll-padding-bottom: 134px;
+}
+:global(.workbook:has(.tour) .study) {
+  padding-block: clamp(18px, 2.5vh, 35px);
+}
+:global(.workbook:has(.tour) .story-head) {
+  margin-bottom: 17px;
+}
+:global(.workbook:has(.tour) .twins) {
+  padding-top: 12px;
+  margin-top: 14px;
+}
+:global(.workbook:has(.tour) .curve) {
+  --h: clamp(160px, 23vh, 257px);
+  --leg: 101px;
+}
+:global(.workbook:has(.tour) .constellation svg) {
+  max-height: 254px;
+}
+:global(.workbook:has(.tour) .chapters .shortcut[aria-current]) {
+  font-weight: 650;
 }
 </style>

@@ -48,14 +48,12 @@ export function combinationsReport(q: Query, options: ScoreOptions) {
   const base = byId.get(rosterId(baseRoster))!,
     other = byId.get(rosterId(fishing))!
   const distances = rosters.flatMap((x, i) =>
-    rosters
-      .slice(i + 1)
-      .map((y) => ({
-        x,
-        y,
-        gap: x.gap == null || y.gap == null ? null : Math.abs(x.gap - y.gap),
-        common: x.names.filter((n) => y.names.includes(n)),
-      })),
+    rosters.slice(i + 1).map((y) => ({
+      x,
+      y,
+      gap: x.gap == null || y.gap == null ? null : Math.abs(x.gap - y.gap),
+      common: x.names.filter((n) => y.names.includes(n)),
+    })),
   )
   const distance = base.gap == null || other.gap == null ? null : Math.abs(base.gap - other.gap)
   const comparable = distances.filter((x) => x.gap != null)

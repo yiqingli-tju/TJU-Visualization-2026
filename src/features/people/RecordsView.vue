@@ -122,9 +122,7 @@ function turn(delta: number) {
       :aria-pressed="narrowed"
       @click="toggleList"
     >
-      {{
-        narrowed ? '显示全部 ' + store.records.length + ' 条' : '只列高亮的 ' + markedRows.length + ' 条'
-      }}
+      {{ narrowed ? '显示全部 ' + store.records.length + ' 条' : '只列高亮的 ' + markedRows.length + ' 条' }}
       · 仅改变明细
     </button>
     <div class="rec-grid column-labels" :class="store.state.tab">

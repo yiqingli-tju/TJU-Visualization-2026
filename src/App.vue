@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
 import {
   ArrowDown,
   ArrowUpRight,
@@ -53,8 +53,28 @@ const complete = computed(() => store.comparison.find((x) => x.source === 'journ
 const omitted = computed(() => complete.value.filter((x) => !x.in_TROUT && !x.in_FILAH))
 const omittedNames = computed(() => [...new Set(omitted.value.map((r) => r.participant))])
 const focusCount = computed(() => complete.value.filter((r) => r.participant === store.state.focus).length)
+const book = ref<HTMLElement>()
+const mast = ref<HTMLElement>()
+const chooser = ref<HTMLElement>()
+// 筛选项换行时，跳转到的标题仍应刚好位于两条导航下方。
+function inset() {
+  if (!book.value || !mast.value || !chooser.value) return
+  book.value.style.setProperty('--book-top', mast.value.offsetHeight + 'px')
+  book.value.style.setProperty('--book-sticky', mast.value.offsetHeight + chooser.value.offsetHeight + 'px')
+}
+let measures: ResizeObserver | undefined
+onMounted(() => {
+  inset()
+  measures = new ResizeObserver(inset)
+  measures.observe(mast.value!)
+  measures.observe(chooser.value!)
+})
+onUnmounted(() => measures?.disconnect())
 function jump(id: string) {
-  nextTick(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
+  nextTick(() => {
+    inset()
+    document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  })
 }
 function launch() {
   activity.value?.openEdition(edition.value)
@@ -101,8 +121,8 @@ const selectionLabel = computed(() => {
 </script>
 
 <template>
-  <div class="workbook" :data-skin="edition">
-    <header class="book-mast">
+  <div ref="book" class="workbook" :data-skin="edition">
+    <header ref="mast" class="book-mast">
       <div class="book-line">
         <button class="book-logo" @click="jump('origin')">
           <svg
@@ -197,7 +217,7 @@ const selectionLabel = computed(() => {
         </div>
         <SourceThreads ref="threads" @trace="openTrace" />
       </InvestigationScene>
-      <div class="row active-filters" aria-label="当前调查范围">
+      <div ref="chooser" class="row active-filters" aria-label="当前调查范围">
         <div class="source-strip" aria-label="材料来源">
           <button
             v-for="r in store.comparison"

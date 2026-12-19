@@ -7,8 +7,22 @@ import { coverage } from './model'
 const s = useInvestigation()
 const view = computed(() => coverage(s.query, s.options))
 const extent = computed(() =>
-  Math.max(1, ...view.value.sources.map((d) => Math.ceil(Math.abs(d.result.gap ?? 0) * 2) / 2)),
+  Math.max(
+    1,
+    ...[
+      ...view.value.sources.map((d) => d.result.gap),
+      s.simulation?.before.gap,
+      s.simulation?.after.gap,
+    ].map((v) => Math.ceil(Math.abs(v ?? 0) * 2) / 2),
+  ),
 )
+const trialRange = computed(() => {
+  const sim = s.simulation
+  if (!sim || sim.before.gap === null || sim.after.gap === null) return
+  const start = 50 + (sim.before.gap / extent.value) * 50,
+    end = 50 + (sim.after.gap / extent.value) * 50
+  return { start, end }
+})
 const unit = computed(() => (s.state.memberEqual ? '人' : '组'))
 function choose(person: string, source: Source) {
   s.change('对照 ' + sourceName[source] + ' · ' + person, {
@@ -148,6 +162,26 @@ function showShare(share: number | null) {
         >
       </button>
     </div>
+    <div v-if="s.simulation && s.state.roster" class="compare-line forecast" data-forecast>
+      <b>假设名单</b>
+      <span class="sim-members">{{ s.state.roster.map(shortName).join(' · ') }}</span>
+      <span class="origin-key">○ 原名单　● 模拟</span>
+      <div class="measured">
+        <span class="meter">
+          <template v-if="trialRange">
+            <em
+              :style="{
+                left: Math.min(trialRange.start, trialRange.end) + '%',
+                width: Math.abs(trialRange.end - trialRange.start) + '%',
+              }"
+            />
+            <i class="begin" :style="{ left: trialRange.start + '%' }"></i>
+            <i class="end" :style="{ left: trialRange.end + '%' }"></i>
+          </template>
+        </span>
+        <strong>{{ signed(s.simulation.after.gap) }}</strong>
+      </div>
+    </div>
   </div>
 </template>
 <style scoped>
@@ -156,10 +190,9 @@ function showShare(share: number | null) {
 }
 .compare-line {
   display: grid;
-  grid-template-columns: minmax(100px, 0.75fr) minmax(0, 3.2fr) minmax(137px, 1.2fr) minmax(
-      190px,
-      2.15fr
-    ) 80px;
+  grid-template-columns:
+    minmax(100px, 0.75fr) minmax(0, 3.2fr) minmax(137px, 1.2fr) minmax(190px, 2.15fr)
+    80px;
   gap: 16px;
   align-items: center;
 }
@@ -405,6 +438,44 @@ function showShare(share: number | null) {
   .sight .measured {
     grid-column: 1/-1;
     margin: 0;
+  }
+}
+.forecast {
+  border-top: 1px dashed var(--book-hair);
+  font-size: 13px;
+  color: var(--book-action);
+  margin-top: 8px;
+}
+.forecast .meter em {
+  position: absolute;
+  top: 0;
+  border-bottom: 1.5px dashed currentColor;
+}
+.forecast .meter i.begin::after {
+  background: var(--book-bg);
+  border: 1px solid currentColor;
+  width: 14px;
+  height: 14px;
+}
+.forecast .meter i.end::after {
+  box-shadow: none;
+  width: 9px;
+  height: 9px;
+}
+.forecast .origin-key {
+  font-size: 11px;
+  text-align: center;
+}
+.forecast .sim-members {
+  text-align: center;
+}
+@media (max-width: 550px) {
+  .forecast .sim-members {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .forecast .origin-key {
+    text-align: right;
   }
 }
 </style>

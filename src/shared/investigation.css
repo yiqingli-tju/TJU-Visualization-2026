@@ -306,3 +306,60 @@
     padding: 3px 0 9px;
   }
 }
+
+.workbook .active-filters {
+  top: var(--book-top, 78px);
+}
+.workbook main :is(.study, .chapter) {
+  scroll-margin-top: var(--book-sticky, 126px);
+}
+.workbook main :is(button, input, [tabindex]) {
+  scroll-margin-block-start: calc(var(--book-sticky, 124px) + 8px);
+}
+.workbook:has(.tour) main :is(button, input, [tabindex]) {
+  scroll-margin-block-end: 12px;
+}
+@media (min-width: 940px) and (max-height: 820px) {
+  .workbook:has(.tour) main .study {
+    padding-block: 13px;
+  }
+  .workbook:has(.tour) .study .story-head {
+    margin-bottom: 12px;
+  }
+  .workbook:has(.tour) .study .story-head h2 {
+    font-size: 36px;
+    margin: 4px 0 0;
+  }
+  .workbook:has(.tour) .study .story-head p {
+    font-size: 14px;
+  }
+  .workbook:has(.tour) .study .sight {
+    margin-block: 8px 4px;
+  }
+  .workbook:has(.tour) .study .compare-line:not(.legend) {
+    min-height: 60px;
+  }
+  .workbook:has(.tour) .study .vessel {
+    min-height: 57px;
+  }
+  .workbook:has(.tour) .study .vessel svg {
+    height: 41px;
+  }
+  .workbook:has(.tour) .study .judgments {
+    margin-top: 8px;
+    padding-block: 7px;
+  }
+  .workbook:has(.tour) .study .plot {
+    height: 165px;
+  }
+  .workbook:has(.tour) .study .curve {
+    --h: 151px;
+    --leg: 92px;
+  }
+  .workbook:has(.tour) .study .constellation svg {
+    max-height: 214px;
+  }
+  .workbook:has(.tour) .study .roster {
+    margin-top: 12px;
+  }
+}

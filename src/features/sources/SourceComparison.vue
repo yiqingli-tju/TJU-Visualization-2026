@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import SourceMatrix from './SourceMatrix.vue'
-import { ArrowRight } from '@lucide/vue'
 import { baseRoster, useInvestigation } from '../../shared/store'
 import { comparisonNotice, directionName, signed, sourceName, shortName } from '../../shared/labels'
 import { comparisonIssue, direction, rosterSummary } from '../../shared/analytics'
@@ -194,8 +193,8 @@ const tally = computed(() => {
     </p>
     <p class="notice" v-if="issue">{{ comparisonNotice[issue] }}</p>
     <div v-if="store.simulation" class="sim-line" data-testid="simulation">
-      <span>名单模拟 · 记者版</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b
-      ><ArrowRight /><b>{{ signed(store.simulation.after.gap) }}</b>
+      <span>名单模拟 · 记者版</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b> →
+      <b>{{ signed(store.simulation.after.gap) }}</b>
       <button class="plain" @click="store.setRoster(null)">退出模拟</button>
       <small
         v-for="s in samples"
