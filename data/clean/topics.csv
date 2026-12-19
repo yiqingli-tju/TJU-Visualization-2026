@@ -1,0 +1,16 @@
+topic_id,title,stances_tourism,stances_fishing,stances_mixed,stances_unlabelled,in_TROUT,in_FILAH
+expanding_tourist_wharf,Expanding the tourist wharf/infrastructure in Haacklee,15,0,0,0,1,1
+statue_john_smoth,Statue to honor John Smoth in Port Grove,0,0,0,11,1,1
+deep_fishing_dock,Deep maintenance to the commercial fishing dock at Himark,0,0,0,15,1,1
+new_crane_lomark,Money for a new crane at Lomark,0,13,0,0,1,1
+fish_vacuum,Fish Vacuum,0,11,0,2,1,1
+low_volume_crane,Low-volume unload crane in Haacklee,0,13,0,0,1,1
+affordable_housing,Affordable housing for fishing workers (conflict with short-term rentals),0,24,0,0,1,1
+renaming_park_himark,Renaming a park in Himark,0,0,0,21,1,1
+name_harbor_area,Putting a name on pictureque harbor area in Port Grove,0,0,0,14,1,1
+name_inspection_office,Putting a name on the inspection office in Lomark,0,0,0,11,1,1
+marine_life_deck,Establishing a Marine Life Observation Deck in Centralia,13,0,0,0,1,1
+seafood_festival,Hosting an Annual Seafood Festival in Paackland,0,0,13,0,0,1
+heritage_walking_tour,Developing a Heritage Walking Tour in Haacklee,15,0,0,0,1,1
+waterfront_market,Establishing a Waterfront Market in Haacklee,14,0,0,0,1,1
+concert,Plan for Concert,13,0,0,0,1,0
