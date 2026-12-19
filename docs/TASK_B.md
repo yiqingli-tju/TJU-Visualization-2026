@@ -9,7 +9,7 @@
 
 ## 公共框架已完成
 
-[公共框架](公共框架.md)已在 [`3ac020b`](https://github.com/yiqingli-tju/TJU-Visualization-2026/commit/3ac020bd52191ab099b77fe52e6d1e7f1d33a47d) 合入 `main`，可按[交接说明](交接说明.md)同步后并行开发。活动统计、区间合并、行程锁定、清洗后的地图底图、地点高亮与时间刷选接口均可直接使用。B 接下来要把会议参与、地图和时间线接入工作台，让用户能从时间段或地点追查到访和委员。
+[公共框架](公共框架.md)已在 [`3ac020b`](https://github.com/yiqingli-tju/TJU-Visualization-2026/commit/3ac020bd52191ab099b77fe52e6d1e7f1d33a47d) 合入 `main`，可按[交接说明](交接说明.md)同步后并行开发。活动统计、区间合并、行程锁定、清洗后的地图底图、地点高亮与时间刷选接口均可直接使用。B 的会议参与、地图和时间线已接入工作台。见 [Q2 调查路径与证据](../src/features/activities/README.md)和[工作台构图与联动](工作台构图与联动.md)。交叉复现和正式报告仍需组员完成。
 
 ## 视图迭代示例
 

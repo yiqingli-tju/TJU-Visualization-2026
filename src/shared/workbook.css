@@ -1,0 +1,825 @@
+/* 共享阅读顺序，每个专题拥有独立的构图。 */
+.workbook {
+  --book-bg: #f6f3ea;
+  --book-ink: #1d3030;
+  --book-muted: #536865;
+  --book-action: #b03e22;
+  --book-tide: #31696a;
+  --book-hair: #c9c9bf;
+  --book-title: Georgia, 'Songti SC', 'STSong', 'SimSun', serif;
+  --book-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  background: var(--book-bg);
+  color: var(--book-ink);
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+  position: relative;
+}
+.workbook[data-skin='night'] {
+  --book-ink: #e8f4fc;
+  --book-action: #ffc575;
+  --book-muted: #a7c3d6;
+  --book-hair: #344c5c;
+  --book-tide: #59c7d9;
+  --book-bg: #061729;
+  --book-title: system-ui, 'PingFang SC', sans-serif;
+}
+.workbook .investigation-scene {
+  scroll-margin-top: 80px;
+}
+.workbook .book-mast {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--book-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.book-line,
+.book-line nav,
+.book-tools,
+.book-cta,
+.book-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.book-line {
+  width: min(92%, 1620px);
+  margin: auto;
+  min-height: 78px;
+  justify-content: space-between;
+}
+.book-logo {
+  font: 700 29px var(--book-title);
+  letter-spacing: -0.04em;
+}
+.book-logo svg {
+  width: 37px;
+  height: 37px;
+}
+.book-line nav {
+  gap: clamp(16px, 2.1vw, 40px);
+}
+.book-line nav button {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  font-weight: 540;
+}
+.book-line nav button:hover,
+.book-tools .quiet:hover,
+.book-cta button:hover {
+  color: var(--book-action);
+}
+.book-tools {
+  gap: 4px;
+}
+.book-tools .quiet,
+.book-tools .outline {
+  font-size: 13px;
+  color: var(--book-ink);
+  padding: 7px 8px;
+  background: none;
+  border: none;
+}
+.book-tools .outline {
+  border: 1px solid var(--book-hair);
+  border-radius: 25px;
+  min-height: 32px;
+  padding: 7px 12px;
+}
+.book-tools .book-filter {
+  margin-inline: 5px;
+}
+.opening {
+  min-height: calc(100svh - 158px);
+  padding: 1.4vh 4vw 2vh;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: space-around;
+  overflow: hidden;
+}
+.opening:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 65% 48%,
+    color-mix(in srgb, var(--book-tide) 8%, transparent),
+    transparent 62%
+  );
+}
+.lead-copy {
+  flex: 0 1 32%;
+  margin-left: max(2vw, calc((100vw - 1730px) / 2));
+  position: relative;
+  z-index: 1;
+}
+.chapter-tag {
+  font: 600 12px/1.5 var(--book-mono);
+  letter-spacing: 0.16em;
+  color: var(--book-action);
+}
+.lead-copy h1 {
+  font: 700 clamp(66px, 6.7vw, 126px) / 1.17 var(--book-title);
+  margin: 22px 0 20px;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+.lead-copy em {
+  font-style: normal;
+  color: var(--book-action);
+}
+.lead-copy p,
+.chapter-copy p {
+  font-size: clamp(15px, 1.14vw, 19px);
+  max-width: 24em;
+  color: var(--book-muted);
+  line-height: 1.9;
+}
+.lead-copy b,
+.chapter-copy b {
+  color: var(--book-ink);
+}
+.opening .filaments {
+  flex: 1 1 60%;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: max(0px, calc((100vw - 2000px) / 2));
+}
+.opening .filaments svg {
+  max-height: 71svh;
+}
+.book-cta {
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+.book-cta button,
+.book-link {
+  font-size: 14px;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid currentColor;
+}
+.book-cta button:first-child,
+.book-link {
+  color: var(--book-action);
+}
+.workbook .source-strip {
+  flex: 0 0 auto;
+  justify-content: center;
+  gap: clamp(12px, 2.6vw, 48px);
+  margin: 0;
+}
+.workbook .source-button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 7px 0;
+  min-width: 0;
+  gap: 10px;
+  color: var(--book-muted);
+  background: none;
+  border-radius: 0;
+}
+.workbook .source-button small {
+  color: var(--book-muted);
+}
+.workbook .source-button b {
+  min-width: 0;
+  background: none;
+  font: 600 15px var(--book-mono);
+  padding: 0;
+}
+.workbook .source-button[aria-pressed='true'],
+.workbook .source-button:hover {
+  border-bottom-color: var(--book-action);
+  color: var(--book-ink);
+}
+.workbook .source-unit {
+  color: var(--book-muted);
+}
+.workbook .chapter {
+  display: flex;
+  justify-content: space-between;
+  gap: 5vw;
+  align-items: center;
+  max-width: min(88%, 1390px);
+  padding: 10vh 0;
+  margin: auto;
+  border-top: 1px solid var(--book-hair);
+}
+.workbook .chapter-copy {
+  width: 32%;
+  min-width: 210px;
+}
+.workbook .chapter-copy h2 {
+  font: 650 clamp(30px, 3.55vw, 67px) / 1.25 var(--book-title);
+  letter-spacing: -0.04em;
+  margin: 12px 0 18px;
+}
+.workbook .chapter-copy .pull-number {
+  font: italic 64px/1.15 var(--book-title);
+  color: var(--book-action);
+  margin-top: 20px;
+}
+.book-link {
+  margin-top: 20px;
+}
+.workbook .panel {
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  flex: 1;
+  padding: 0;
+}
+.workbook .traces {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 3vw;
+}
+.workbook .traces .chapter-copy {
+  width: 100%;
+}
+.workbook .traces .chapter-copy h2 {
+  margin: 10px 0 0;
+  font-style: italic;
+}
+.workbook .traces .records {
+  flex: 1.6;
+}
+.workbook .traces .evidence {
+  border-left: 1px solid var(--book-hair);
+  padding-left: 3vw;
+}
+.workbook .book-footer {
+  width: 88%;
+  margin: auto;
+  padding: 22px 0;
+  color: var(--book-muted);
+  border-top: 1px solid var(--book-hair);
+}
+.workbook[data-skin='night'] .chapter {
+  --teal: #80e0db;
+  --mint: #123544;
+  --rust: #ffb062;
+  --peach: #42352e;
+  --soft: #10283b;
+  --line: var(--book-hair);
+  --dim: var(--book-muted);
+  --muted: var(--book-muted);
+  --ink: var(--book-ink);
+  color-scheme: dark;
+}
+.workbook[data-skin='night']
+  .panel
+  :is(
+    .column-labels,
+    .seg,
+    .score-row:hover,
+    .person:hover,
+    .rec-row:hover,
+    .search,
+    .reason,
+    .origin-flags .present,
+    .label,
+    .scope-toggles,
+    .timing
+  ) {
+  background: var(--soft);
+  color: var(--book-ink);
+}
+.workbook[data-skin='night']
+  .panel
+  :is(
+    .lock,
+    .seg button[aria-pressed='true'],
+    .activity-bar i,
+    .rec-row[aria-pressed='true'],
+    .person[aria-pressed='true'],
+    .score-row[aria-pressed='true'],
+    .topic-tag,
+    .tag,
+    .icon:hover,
+    code,
+    .search input
+  ) {
+  background: #203952;
+  color: #dbecff;
+  border-color: var(--line);
+}
+.workbook[data-skin='night'] .panel :is(.person, .rec-row, .activity-grid) {
+  border-color: var(--line);
+}
+@media (max-width: 1030px) {
+  .book-line {
+    width: 95%;
+  }
+  .book-logo {
+    font-size: 23px;
+  }
+  .book-logo svg {
+    width: 29px;
+    height: 29px;
+  }
+  .book-line nav {
+    gap: 14px;
+  }
+  .book-line nav button,
+  .book-tools .outline {
+    font-size: 12px;
+  }
+  .book-tools .quiet {
+    padding: 5px;
+  }
+  .book-tools .book-filter span {
+    display: none;
+  }
+  .opening {
+    padding-inline: 2.5vw;
+  }
+  .lead-copy {
+    margin-left: 1vw;
+    flex-basis: 34%;
+  }
+  .lead-copy h1 {
+    font-size: clamp(51px, 7vw, 72px);
+  }
+  .book-cta {
+    gap: 11px;
+  }
+  .book-cta button {
+    font-size: 12px;
+  }
+  .workbook .traces .records {
+    flex: 1.15;
+  }
+  .workbook .chapter {
+    max-width: 93%;
+    gap: 3vw;
+  }
+}
+@media (max-width: 790px) {
+  .book-line {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding-top: 6px;
+  }
+  .book-line nav {
+    flex: 1 0 100%;
+    order: 3;
+    justify-content: space-evenly;
+    padding: 10px;
+  }
+  .book-line .book-tools {
+    gap: 2px;
+  }
+  .opening {
+    display: block;
+    padding: 24px 4% 10px;
+    min-height: 0;
+  }
+  .lead-copy {
+    display: block;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .lead-copy h1 {
+    font-size: clamp(41px, 8.25vw, 58px);
+    margin: 12px 0 10px;
+  }
+  .lead-copy br {
+    display: none;
+  }
+  .lead-copy p {
+    max-width: 32em;
+    margin: auto;
+    font-size: 14px;
+  }
+  .book-cta {
+    justify-content: center;
+    margin: 10px auto 12px;
+    gap: 18px;
+  }
+  .opening .filaments {
+    max-width: 615px;
+    width: 100%;
+    margin: auto;
+  }
+  .workbook .source-strip {
+    display: flex;
+    gap: 10px 22px;
+    flex-wrap: wrap;
+  }
+  .workbook .source-strip button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .workbook .source-strip small {
+    display: none;
+  }
+  .workbook .chapter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    padding: 42px 0;
+    width: 91%;
+  }
+  .workbook .chapter-copy {
+    width: 100%;
+    order: -1;
+  }
+  .workbook .chapter-copy br {
+    display: none;
+  }
+  .workbook .chapter-copy p {
+    max-width: none;
+  }
+  .workbook .chapter-copy .pull-number {
+    font-size: 38px;
+  }
+  .workbook .traces .evidence {
+    border-left: 0;
+    border-top: 1px solid var(--book-hair);
+    padding: 24px 0;
+  }
+}
+@media (max-width: 488px) {
+  .book-logo {
+    font-size: 17px;
+  }
+  .book-logo svg {
+    display: none;
+  }
+  .book-tools .outline {
+    font-size: 11px;
+    padding: 5px;
+    gap: 1px;
+    border: 0;
+  }
+  .book-tools .outline svg:last-child {
+    display: none;
+  }
+  .book-tools .book-filter {
+    margin: 0;
+  }
+  .book-line .book-tools .quiet {
+    padding: 3px;
+  }
+  .book-tools .quiet svg {
+    height: 15px;
+    width: 15px;
+  }
+  .book-line nav {
+    padding-inline: 0;
+    gap: 8px;
+  }
+  .workbook .source-strip {
+    gap: 8px 12px;
+  }
+}
+.workbook .source-button[aria-pressed='true'] {
+  background: transparent;
+  color: var(--book-action);
+}
+.workbook .source-button[aria-pressed='true'] b {
+  background: none;
+}
+.workbook .source-button[aria-pressed='true'] small {
+  color: inherit;
+}
+.workbook .source-button b {
+  font-variant-numeric: tabular-nums;
+}
+/* 阅读跨到下一章时，保留来源、对象和选择。 */
+.workbook .active-filters {
+  position: sticky;
+  top: 77px;
+  z-index: 4;
+  background: color-mix(in srgb, var(--book-bg) 95%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 9px max(4vw, calc((100vw - 1620px) / 2));
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  font-size: 12px;
+  gap: 18px;
+  color: var(--book-muted);
+}
+.workbook .active-filters .tag {
+  background: none;
+  color: var(--book-ink);
+  border-left: 1px solid var(--book-hair);
+  padding: 2px 0 2px 14px;
+  border-radius: 0;
+}
+.workbook .chapter {
+  scroll-margin-top: 121px;
+  border-top: 0;
+  position: relative;
+  padding-block: clamp(58px, 10vh, 120px);
+}
+.workbook .chapter + .chapter:before {
+  content: '';
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--book-hair), transparent);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.workbook .travel-copy {
+  width: 38%;
+}
+.workbook .travel-copy h2 {
+  font-size: clamp(28px, 3.1vw, 51px);
+  margin-bottom: 10px;
+}
+.workbook .panel-head h2 {
+  font-size: clamp(17px, 1.55vw, 28px);
+  font-family: var(--book-title);
+}
+.workbook .panel-head h2 > svg {
+  display: none;
+}
+.workbook .chapter .panel .seg,
+.workbook .chapter .panel .seg button,
+.workbook .chapter .panel .column-labels,
+.workbook .chapter .panel .label,
+.workbook .chapter .panel .lock,
+.workbook .chapter .panel .scope-toggles {
+  background: none;
+  color: var(--book-muted);
+  box-shadow: none;
+  border: none;
+}
+.workbook .chapter .panel .seg button[aria-pressed='true'],
+.workbook .chapter .panel .lock.accent {
+  color: var(--book-action);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  background: none;
+}
+.workbook .panel .score-row {
+  min-height: 52px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.workbook .panel .score-row[aria-pressed='true'] {
+  box-shadow: none;
+  background: transparent;
+  font-weight: 650;
+  color: var(--book-action);
+}
+.workbook .diverge {
+  height: 3px;
+  background: color-mix(in srgb, var(--book-muted) 23%, transparent);
+}
+.workbook .diverge:after {
+  top: -11px;
+  bottom: -11px;
+}
+.workbook .diverge i {
+  height: 5px;
+  top: -1px;
+  border-radius: 2px;
+}
+.workbook .diverge i:after {
+  content: '';
+  position: absolute;
+  background: inherit;
+  width: 13px;
+  height: 13px;
+  box-shadow: 0 0 0 2px var(--book-bg);
+  border-radius: 50%;
+  top: -4px;
+}
+.workbook .diverge .tourism:after {
+  right: -6px;
+}
+.workbook .diverge .fishing:after {
+  left: -6px;
+}
+.workbook .panel .score-row[aria-pressed='true'] .diverge i:after {
+  outline: 1px solid var(--book-action);
+  outline-offset: 3px;
+}
+.workbook .score-row strong {
+  font: 620 17px var(--book-mono);
+}
+.workbook .traces .chapter-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 24px;
+}
+.workbook .traces .chapter-tag {
+  width: 100%;
+}
+.workbook .traces .chapter-copy h2 {
+  margin-right: auto;
+}
+.workbook .traces .chapter-copy p {
+  font-size: 13px;
+}
+.workbook .panel.evidence .reason {
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+}
+.workbook .evidence .reason p {
+  font:
+    italic 400 clamp(19px, 1.6vw, 26px) / 1.34 Georgia,
+    serif;
+  color: var(--book-ink);
+}
+.workbook .traces .records {
+  flex: 1.38;
+}
+.workbook .chapter .panel.evidence .reason {
+  background: transparent;
+}
+.workbook .panel .rec-row {
+  min-height: 42px;
+  border-bottom: 1px solid color-mix(in srgb, var(--book-hair) 50%, transparent);
+}
+.workbook[data-skin='night'] .chapter {
+  --sea: #6cc9c4;
+  --orange: #ffa967;
+}
+.workbook[data-skin='night'] .panel .sector {
+  background: #223447;
+  color: var(--book-muted);
+}
+.workbook[data-skin='night'] .panel .sector.tourism {
+  color: #90dfd9;
+  background: #123333;
+}
+.workbook[data-skin='night'] .panel .sector.fishing {
+  color: #ffc282;
+  background: #412e22;
+}
+.workbook[data-skin='night'] .panel .sector.mixed {
+  color: #dfd2ff;
+  background: #332d56;
+}
+.workbook[data-skin='night'] .panel .notice {
+  background: #382f21;
+  color: #ffe0ab;
+}
+.workbook[data-skin='night'] .panel .scope-toggles {
+  color: var(--book-muted);
+}
+.workbook[data-skin='night'] .traces .sector + .label,
+.workbook[data-skin='night'] .chapter .caption {
+  color: var(--book-muted);
+}
+.workbook[data-skin='night'] .panel .search input {
+  background: none;
+}
+@media (max-width: 1170px) {
+  .book-line nav {
+    gap: 14px;
+  }
+  .book-line nav button {
+    font-size: 13px;
+  }
+  .book-line .book-filter {
+    margin: 0;
+  }
+  .book-tools .quiet {
+    padding: 6px;
+  }
+}
+@media (max-width: 940px) {
+  .book-line nav {
+    gap: 10px;
+  }
+  .book-line nav button {
+    font-size: 12px;
+  }
+  .book-tools .quiet {
+    padding: 4px;
+  }
+  .book-tools .outline {
+    padding: 5px;
+  }
+  .book-line .book-logo {
+    font-size: 19px;
+  }
+  .book-logo svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (max-width: 790px) {
+  .workbook .active-filters {
+    top: 77px;
+    gap: 12px;
+    padding: 6px 3.5vw;
+  }
+  .workbook .travel-copy {
+    width: 100%;
+  }
+  .travel-copy .mini-sea {
+    max-height: 265px;
+  }
+  .workbook .chapter {
+    padding-block: 42px;
+  }
+  .workbook .traces .chapter-copy {
+    display: block;
+  }
+  .workbook .panel .score-row {
+    min-height: 42px;
+  }
+  .workbook .traces .chapter-copy h2 {
+    font-size: 31px;
+  }
+  .book-line nav {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 480px) {
+  .book-line nav {
+    gap: 0;
+  }
+  .book-line nav button {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .workbook .active-filters {
+    font-size: 11px;
+  }
+  .workbook .score-row strong {
+    font-size: 13px;
+  }
+  .workbook .chapter-copy .pull-number {
+    font-size: 36px;
+  }
+}
+
+.workbook .source-strip {
+  font-size: 14px;
+  display: flex;
+  flex-wrap: nowrap;
+}
+.workbook .active-filters:has(.tag) .source-strip {
+  gap: 16px;
+}
+.workbook .active-filters:has(.tag) .source-strip :is(small, .source-unit) {
+  display: none;
+}
+.workbook .active-filters .tag {
+  flex-shrink: 0;
+}
+@media (max-width: 790px) {
+  .workbook .source-strip {
+    gap: 3vw;
+  }
+  .workbook .source-strip .source-unit {
+    display: none;
+  }
+  .workbook .active-filters .tag {
+    font-size: 11px;
+  }
+  .workbook .active-filters:has(.tag) {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 4px 3%;
+    max-height: 84px;
+    overflow: auto;
+  }
+  .workbook .active-filters:has(.tag) .source-strip {
+    gap: 3vw;
+  }
+  .workbook .active-filters .source-button {
+    font-size: 12px;
+    padding: 6px 0;
+  }
+  .workbook .active-filters .source-button b {
+    font-size: 13px;
+  }
+  .workbook .chapter {
+    scroll-margin-top: 154px;
+  }
+}
+@media (max-width: 360px) {
+  .workbook .active-filters .source-button,
+  .workbook .active-filters .source-button b {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
