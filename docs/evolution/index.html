@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Oceanus　六轮设计复盘</title>
+    <link rel="stylesheet" href="./journal.css" />
+    <script src="./rounds.js" defer></script>
+    <script src="./journal.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wordmark">Oceanus <span>设计手记</span></div>
+      <span class="edition">TJU　/　VAST 2025 MC2　/　A + C</span>
+      <a id="launch" href="../investigations/README.md">阅读调查记录 ↗</a>
+    </header>
+    <main>
+      <nav id="phases" aria-label="选择一轮查看设计变化"></nav>
+      <div class="intro" aria-live="polite">
+        <h1 id="question"></h1>
+        <p id="summary"></p>
+      </div>
+      <section aria-label="工作台画面对照">
+        <div class="controls">
+          <nav id="themes" aria-label="选择调查画面"></nav>
+          <label class="rest"
+            ><span>更多画面</span>
+            <select id="other" aria-label="更多画面"></select>
+          </label>
+          <div class="mode">
+            <button id="pair" aria-pressed="true">并排</button>
+            <button id="wipe" aria-pressed="false">滑动对照</button>
+          </div>
+        </div>
+        <div class="legend">
+          <div>
+            <label
+              >参照
+              <select id="ref" aria-label="选择参照版本"></select
+            ></label>
+            <span id="beforeName"></span>
+          </div>
+          <div>
+            <strong id="currentName"></strong>
+            <a id="live" target="_blank" rel="noopener"></a>
+          </div>
+        </div>
+        <div id="stage">
+          <button class="art" id="left"><img id="before" alt="" /></button>
+          <button class="art" id="right"><img id="after" alt="" /></button>
+          <div id="line" aria-hidden="true"><span>↔</span></div>
+          <input
+            id="slider"
+            aria-label="左右拖动分隔线，左侧为参照版本"
+            type="range"
+            min="0"
+            max="100"
+            value="46"
+          />
+        </div>
+        <div class="reading">
+          <span id="about" aria-live="polite"></span><button id="zoom">放大本轮画面 ↗</button>
+        </div>
+      </section>
+      <section class="lessons" id="notes" aria-label="本轮自评与改动">
+        <div>
+          <h2 id="critTitle">还有什么读不懂？</h2>
+          <p id="critique"></p>
+        </div>
+        <div>
+          <h2 id="nextTitle">下一轮怎么改？</h2>
+          <p id="resolve"></p>
+        </div>
+        <div class="sources">
+          <h2>本轮借鉴</h2>
+          <div id="credits"></div>
+        </div>
+      </section>
+      <footer>
+        <a id="notesFile" target="_blank" rel="noopener">阅读完整复盘 ↗</a>
+        <a id="sourceFile" target="_blank" rel="noopener"></a>
+        <span>113 张实拍　/　7 个版本　/　设计自评，待同伴试用</span>
+      </footer>
+    </main>
+    <dialog aria-label="查看放大截图">
+      <div>
+        <strong id="caption"></strong><button id="flip">切换对照</button>
+        <a id="original" target="_blank" rel="noopener">原尺寸 ↗</a><button id="close">关闭 ×</button>
+      </div>
+      <img id="focus" alt="" />
+    </dialog>
+  </body>
+</html>
