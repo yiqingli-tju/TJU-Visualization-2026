@@ -63,3 +63,27 @@ export function restoreEvidence(q:Query,options:ScoreOptions,source:BaseSource,p
  for(const p of order)steps.push(stage(p.name,p.rows,[...steps.at(-1)!.rows,...p.rows]))
  return {source,steps,order,missing,all,original,full:score(all,options)}
 }
+
+// 将另外三项相同的口径配对。零值与不可比不计入反向次数。
+export const toggles=[
+ {key:'weighting',name:'合并人场',off:'逐条等权',on:'按人场合并'},
+ {key:'excludeHousing',name:'排除住房',off:'保留住房',on:'排除住房'},
+ {key:'seafood',name:'海鲜节跨业',off:'海鲜节单列',on:'海鲜节计入两边'},
+ {key:'memberEqual',name:'委员等权',off:'不按人等权',on:'委员等权'},
+] as const
+export function contrastPairs(m:import('../../shared/analytics').Multiverse){
+ const runs=new Map(m.runs.map(r=>[specKey(r.options),r]))
+ return toggles.map((t,i)=>{
+   const pairs=m.runs.flatMap(before=>{
+     const key=specKey(before.options)
+     if(key[i]!=='0')return []
+     const after=runs.get(key.slice(0,i)+'1'+key.slice(i+1))
+     if(!after)return []
+     const a=before.score.gap,b=after.score.gap
+     const comparable=a!==null&&b!==null
+     const flipped=comparable&&Math.abs(a)>eps&&Math.abs(b)>eps&&a*b<0
+     return [{before,after,comparable,flipped}]
+   })
+   return {...t,pairs,comparable:pairs.filter(r=>r.comparable).length,flips:pairs.filter(r=>r.flipped)}
+ })
+}

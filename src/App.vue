@@ -18,6 +18,7 @@ import {
 } from '@lucide/vue'
 import { useInvestigation } from './shared/store'
 import { shortName, sourceName, topicName } from './shared/labels'
+import ChapterNav from './shared/components/ChapterNav.vue'
 import SourceComparison from './features/sources/SourceComparison.vue'
 import ActivityTable from './features/activities/ActivityTable.vue'
 import RecordsView from './features/people/RecordsView.vue'
@@ -118,18 +119,7 @@ const selectionLabel = computed(() => {
             </g></svg
           >Oceanus
         </button>
-        <nav aria-label="调查章节">
-          <button @click="jump('origin')">材料来源</button>
-          <button @click="jump('scores-room')">行业分差</button>
-          <button @click="jump('restore-room')">补回证据</button>
-          <button @click="jump('rules-room')">口径检验</button>
-          <button @click="jump('traces-room')">活动比较</button>
-          <button @click="launch" title="展开委员活动图谱">委员足迹</button>
-          <button @click="jump('people-room')">个人画像</button>
-          <button @click="jump('voices-room')">理由网络</button>
-          <button @click="jump('rosters-room')">换人实验</button>
-          <button @click="openTrace">原始证据</button>
-        </nav>
+        <ChapterNav @jump="jump" @atlas="launch"/>
         <div class="book-tools">
           <button
             class="quiet"
@@ -240,17 +230,17 @@ const selectionLabel = computed(() => {
         </button>
       </div>
       <SourceComparison @trace="openTrace" />
-      <RestoreSteps @trace="openTrace"/>
+      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')"/>
       <RulePlot @trace="openTrace"/>
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
         <ActivityTable ref="activity" v-model:edition="edition" />
       </InvestigationScene>
-      <PortraitStudy @trace="openTrace" @atlas="launch"/>
+      <PortraitStudy @trace="openTrace" @atlas="launch" @sample="jump('sampling-room')" @voices="jump('voices-room')"/>
       <VoiceStudy @trace="openTrace"/>
       <RosterStudy @picker="roster?.open()" />
       <InvestigationScene id="evidence-room" class="chapter traces" label="个人与证据">
         <div class="chapter-copy">
-          <div class="chapter-tag">06　/　证据回查</div>
+          <div class="chapter-tag">核查　/　原始证据</div>
           <h2>{{ store.selected?.person ?? '没有可见记录' }}</h2>
           <template v-if="pickedRows.length">
             <p>当前列表有 {{ store.records.length }} 条，其中 {{ pickedRows.length }} 条已高亮。</p>
@@ -269,7 +259,7 @@ const selectionLabel = computed(() => {
     </main>
   </div>
   <FilterDialog ref="filters" />
-  <RosterDialog ref="roster" />
+  <RosterDialog ref="roster" @open-all="jump('rosters-room')" />
   <HistoryDialog ref="history" />
   <DialogFrame ref="help" title="如何核对一条线索">
     <section class="guide">

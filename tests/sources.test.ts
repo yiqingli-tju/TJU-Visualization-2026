@@ -57,3 +57,35 @@ describe('A · Q1 收录与 Q3 补证',()=>{
   expect(comparisonIssue(coverage(pair,{...options,memberEqual:true}).sources[3].result)).toBe('unpaired')
  })
 })
+
+import { contrastPairs } from '../src/features/sources/model'
+import { createPinia, setActivePinia } from 'pinia'
+import { useInvestigation } from '../src/shared/store'
+
+describe('A · 成对比较与复现',()=>{
+ it('每次只变一条规则，8 对统计单独计数',()=>{
+   const result=contrastPairs(multiverse(getStances(q)))
+   expect(result.map(d=>d.flips.length)).toEqual([3,1,1,5])
+   for(const group of result){
+    expect(group.pairs).toHaveLength(8)
+    expect(group.comparable).toBe(8)
+    for(const {before,after} of group.pairs)expect(Object.keys(before.options).filter(k=>before.options[k as keyof typeof options]!==after.options[k as keyof typeof options])).toEqual([group.key])
+   }
+   const festival=contrastPairs(multiverse(getStances({...q,topics:['seafood_festival']})))
+   expect(festival.map(r=>r.flips.length)).toEqual([0,0,0,0])
+   expect(festival[2].comparable).toBe(0)
+ })
+ it('补证次序独立保存，旧快照仍可导入，重复人名被拒绝',()=>{
+   setActivePinia(createPinia())
+   const s=useInvestigation()
+   const old=s.capture('原始')
+   const restoration={source:'TROUT' as const,order:['Carol Limpet','Simone Kat']}
+   s.change('更改补回顺序',{restoration})
+   const next=s.capture('换序')
+   s.restore(old)
+   expect(s.state.restoration).toBeUndefined()
+   s.restore(next)
+   expect(s.state.restoration).toEqual(restoration)
+   expect(()=>s.change('损坏的次序',{restoration:{...restoration,order:['Seal','Seal']}})).toThrow()
+ })
+})

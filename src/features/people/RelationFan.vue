@@ -14,6 +14,12 @@ const lit=computed(()=>new Set(over.value.length?over.value:props.ids))
 function preview(rs:Stance[]){over.value=rs.map(r=>r.stance_id);if(rs.length===1)s.hover({kind:'stance',id:rs[0].stance_id})}
 function clear(){over.value=[];s.hover(null)}
 function choose(rs:Stance[],kind:'person'|'item'|'topic'){clear();emit('pick',rs,kind)}
+const move=(e:KeyboardEvent)=>{
+ const el=e.currentTarget as SVGGElement
+ const opts=Array.from(el.ownerSVGElement!.querySelectorAll<SVGGElement>('.event'))
+ const target=opts[opts.indexOf(el)+(e.key==='ArrowRight'?1:-1)]
+ target?.focus()
+}
 const touch=(rs:Stance[])=>rs.some(r=>lit.value.has(r.stance_id))
 const layout=computed(()=>{
  const data=rows.value
@@ -60,6 +66,7 @@ const layout=computed(()=>{
 <template>
 <div class="fan">
  <div class="story-line story-note"><span>委员 · {{rows.length}} 条参与</span><span>○ 讨论　□ 计划　→　{{layout.labels.length}} 个议题</span></div>
+ <div class="fan-scroll">
  <svg viewBox="0 0 800 520" role="group" aria-label="委员通过讨论、计划联系议题。每条线代表一条参与记录。">
   <path v-for="p of layout.paths" :key="p.id" class="thread" :class="{lit:lit.has(p.id)}" :data-relation="p.id" :d="p.path" fill="none"/>
   <g v-for="a of layout.voices" :key="a.name" :class="{lit:touch(a.rows)}" role="button" tabindex="0" :aria-label="'查看 '+a.name+' 的参与记录'" @mouseenter="preview(a.rows)" @mouseleave="clear" @click="choose(a.rows,'person')" @keydown.enter.prevent="choose(a.rows,'person')" @keydown.space.prevent="choose(a.rows,'person')">
@@ -73,7 +80,7 @@ const layout=computed(()=>{
     <rect x="644" :y="t.y-14" width="151" height="28" fill="transparent"/>
     <text x="655" :y="t.y+5">{{topicName[t.id]}}</text>
    </g>
-   <g class="event" v-for="d of t.dots" :key="d.id" :data-event="d.id" :class="{lit:touch(d.rs),selected:d.rs.some(r=>r.stance_id===current)}" role="button" :tabindex="d.rs.some(r=>r.stance_id===current)?0:-1" :aria-label="'第 '+d.rs[0].meeting_no+' 场 '+topicName[t.id]+' '+d.id" :transform="'translate('+d.x+' '+d.y+')'" @mouseenter="preview(d.rs)" @mouseleave="clear" @click="choose(d.rs,'item')" @keydown.enter.prevent="choose(d.rs,'item')" @keydown.space.prevent="choose(d.rs,'item')">
+   <g class="event" @keydown.left.prevent="move" @keydown.right.prevent="move" @focus="preview(d.rs)" @blur="clear()" v-for="d of t.dots" :key="d.id" :data-event="d.id" :class="{lit:touch(d.rs),selected:d.rs.some(r=>r.stance_id===current)}" role="button" :tabindex="d.rs.some(r=>r.stance_id===current)?0:-1" :aria-label="'第 '+d.rs[0].meeting_no+' 场 '+topicName[t.id]+' '+d.id" :transform="'translate('+d.x+' '+d.y+')'" @mouseenter="preview(d.rs)" @mouseleave="clear" @click="choose(d.rs,'item')" @keydown.enter.prevent="choose(d.rs,'item')" @keydown.space.prevent="choose(d.rs,'item')">
     <title>{{topicName[t.id]}} · 第 {{d.rs[0].meeting_no}} 场 · {{d.rs.map(r=>r.participant).join('、')}}</title>
     <rect x="-5.5" y="-13" width="11" height="26" fill="transparent"/>
     <circle v-if="d.rs[0].item_kind==='discussion'" r="3.8" class="node"/>
@@ -81,14 +88,14 @@ const layout=computed(()=>{
     <circle v-if="d.rs.some(r=>r.stance_id===current)" r="6" fill="none" stroke="currentColor"/>
    </g>
   </g>
- </svg>
+ </svg></div>
  <p v-if="!rows.length" class="story-empty">当前来源和筛选下没有可见表态。</p>
- <p class="story-note">每个图形对应一个事项，按议题分行，行内按场次先后排列。点姓名、事项或议题查看原文。</p>
+ <p class="story-note"><span class="swipe">横滑看议题。 </span>每个符号对应一个事项，按议题分行，行内按场次排列。点姓名、事项或议题查原文。</p>
 </div>
 </template>
 <style scoped>
 .fan{min-width:0}
-svg{display:block;width:100%;color:var(--book-tide);overflow:visible}
+svg{display:block;width:100%;max-height:380px;color:var(--book-tide);overflow:visible}
 .thread{stroke:var(--book-tide);stroke-width:1;opacity:.21;pointer-events:none}
 .thread.lit{stroke:var(--book-action);stroke-width:1.85;opacity:.91}
 g[role]{cursor:pointer}
@@ -99,5 +106,6 @@ tspan{font:500 14px var(--book-mono)}
 .theme text{font-size:15px}
 .node{fill:var(--book-bg);stroke:currentColor;stroke-width:1.3}
 .lit .node,.event:hover .node{fill:currentColor}
-@media(max-width:520px){.fan{overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}.fan svg{min-width:555px}.fan .story-note{font-size:11px}}
+.swipe{display:none}
+@media(max-width:650px){.swipe{display:inline}.fan-scroll{overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}.fan svg{min-width:555px}.fan .story-note{font-size:11px}}
 </style>

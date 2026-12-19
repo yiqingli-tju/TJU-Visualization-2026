@@ -38,7 +38,16 @@ const points=computed(()=>{
 })
 const mark=(i:number,r:number)=>({cx:r*Math.sin(i*Math.PI/3),cy:-r*Math.cos(i*Math.PI/3)})
 const label=(r:RosterTrial)=>r.names.map(shortName).join('、')+'　'+signed(r.gap)
+const base=computed(()=>points.value.items.find(p=>p.row.id===props.original))
 const active=computed(()=>points.value.items.find(p=>p.row.id===(props.hoverId||props.active)))
+const arc=computed(()=>{
+ const a=base.value,b=active.value
+ if(!a||!b||a===b||Math.abs(a.x-b.x)<points.value.r*2)return null
+ const top=Math.min(a.y,b.y,-27)-75
+ return {x:(a.x+b.x)/2,y:top,
+ d:'M '+a.x+' '+a.y+' C '+a.x+' '+top+' '+b.x+' '+top+' '+b.x+' '+b.y,
+ diff:b.row.gap!-a.row.gap!}
+})
 function shade(r:RosterTrial){return r.gap===null||!r.gap?'var(--book-ink)':r.gap>0?'var(--tour)':'var(--fish)'}
 </script>
 <template>
@@ -49,6 +58,10 @@ function shade(r:RosterTrial){return r.gap===null||!r.gap?'var(--book-ink)':r.ga
    <g v-for="v of [-bound,-bound/2,0,bound/2,bound]" :key="v" :transform="'translate('+x(v)+' 136)'">
     <path stroke="var(--book-muted)" d="M0 -12V-6"/><text y="8">{{Number(v.toFixed(3))}}</text>
    </g>
+   <g v-if="arc" class="comparison-arc">
+    <path :d="arc.d" stroke="var(--book-action)" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+    <text :x="arc.x" :y="Math.max(-116,arc.y+3)">Δ {{signed(arc.diff)}}</text>
+   </g>
    <line v-if="active" :x1="active.x" :x2="active.x" :y1="active.y" y2="121" stroke="var(--book-muted)" stroke-dasharray="2 3"/>
    <g v-for="p in points.items" :key="p.row.id" :transform="'translate('+p.x+' '+p.y+')'" class="ball"
     :style="{color:shade(p.row)}" :opacity="p===active||p.row.id===original||p.row.id===props.active||showAll||p.row.drop.length===1?1:.29" role="button" tabindex="0"
@@ -56,6 +69,7 @@ function shade(r:RosterTrial){return r.gap===null||!r.gap?'var(--book-ink)':r.ga
     @pointerenter="emit('hover',p.row.id)" @pointerleave="emit('hover','')" @focus="emit('hover',p.row.id)" @blur="emit('hover','')"
     @click="emit('apply',p.row)" @keydown.enter.prevent="emit('apply',p.row)" @keydown.space.prevent="emit('apply',p.row)">
      <title>{{label(p.row)}}</title>
+     <circle v-if="p===active" :r="points.r+3.5" stroke="currentColor" fill="none" stroke-width="1.25" pointer-events="none" />
      <circle :r="points.r" :fill="p.row.id===props.active?'currentColor':'var(--book-bg)'" stroke="currentColor" :stroke-width="p===active||p.row.id===original?2.5:1.2" :stroke-dasharray="p.row.id===original?'3 1.6':undefined"/>
      <circle v-for="(n,i) of members" :key="n" v-bind="mark(i,points.r*.57)" :r="points.r*.184"
       :fill="p.row.id===props.active?'var(--book-bg)':'currentColor'" :opacity="p.row.names.includes(n)?1:.11"/>
@@ -68,6 +82,7 @@ function shade(r:RosterTrial){return r.gap===null||!r.gap?'var(--book-ink)':r.ga
 .constellation{width:100%;min-width:0}
 svg{display:block;width:100%;overflow:visible}
 text{fill:var(--book-muted);text-anchor:middle;font:11px var(--book-mono)}
+.comparison-arc text{font-weight:680;fill:var(--book-action);paint-order:stroke;stroke-width:4px;stroke:var(--book-bg)}
 .ball{cursor:pointer}
 .ball:hover{opacity:1}
 .unrated{font-size:11px;max-height:100px;overflow:auto}

@@ -14,6 +14,7 @@ const steps=computed(()=>props.series.steps.map((step,i)=>({
 })))
 const limit=computed(()=>Math.max(.1,Math.ceil(Math.max(...steps.value.flatMap(s=>[Math.abs(s.primary??0),Math.abs(s.secondary??0)]))*10)/10))
 const y=(g:number)=>50-g/limit.value*39
+const firstDisagreement=computed(()=>steps.value.find(p=>p.primary!==null&&p.secondary!==null&&p.primary*p.secondary<0))
 const connectors=computed(()=>steps.value.slice(1).flatMap((b,i)=>{
  const a=steps.value[i]
  return (['primary','secondary'] as const).flatMap(key=>{
@@ -30,7 +31,7 @@ const connectors=computed(()=>steps.value.slice(1).flatMap((b,i)=>{
   <div class="story-line key">
     <span><i/>{{options.weighting==='record'?'逐条等权':'按人场合并'}} · 当前</span>
     <span><i class="alt"/>{{other==='record'?'逐条等权':'按人场合并'}} · 对照</span>
-    <span>累计分差</span>
+    <span v-if="firstDisagreement" class="discord">{{firstDisagreement.title}} · {{signed(firstDisagreement.primary)}} / {{signed(firstDisagreement.secondary)}}</span><span v-else>累计分差</span>
   </div>
   <div class="plot">
    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -52,6 +53,7 @@ const connectors=computed(()=>steps.value.slice(1).flatMap((b,i)=>{
       <b class="value" :style="{top:(p.primary===null?50:y(p.primary))+'%'}">{{signed(p.primary)}}</b>
       <span class="label-step">{{i?'＋ ':''}}{{p.title}}<small>{{i?'补 '+p.extra+' 条':p.extra+' 条'}}</small></span>
       <small class="ref-value">{{signed(p.secondary)}}</small>
+      <span v-if="firstDisagreement===p" class="callout" :class="{low:(p.primary??0)>limit*.52}">首次异向</span>
    </button>
   </div>
  </div>
@@ -81,6 +83,8 @@ path[fill]{fill:url(#rising)}
 .label-step{top:calc(100% + 40px);font-weight:630;color:var(--book-ink)}
 .label-step small{display:block;height:20px;padding-top:2px;font-size:11px}
 .ref-value{top:calc(100% + 75px);font:12px var(--book-mono);color:var(--book-muted)}
+.callout.low{top:94%;transform:translateX(-50%)}.discord{color:var(--book-action);font-weight:660}
+.callout{position:absolute;top:0;left:50%;transform:translate(-50%,-65%);font-size:11px;font-weight:560;color:var(--book-action);border-bottom:1px solid;padding:2px 4px}
 .point[aria-pressed=true] .label-step,.point:hover .label-step{color:var(--book-action)}
 @media(max-width:610px){
  .key{font-size:10px;gap:7px}.key i{width:14px}.key span{gap:4px}
