@@ -5,8 +5,19 @@ import { shortName } from '../../shared/labels'
 import { baseRoster } from '../../shared/store'
 import { calendar, dayRange, type Day } from './model'
 import { dateLabel, useAtlas } from './atlas'
+import CoverageRibbon from './CoverageRibbon.vue'
 
 const a = useAtlas()
+const bands = ref(!!a.compare)
+const ribbon = computed(() => !!a.compare && bands.value)
+watch(
+  () => a.mode,
+  () => {
+    bands.value = !!a.compare
+    cancel()
+    picking.value = false
+  },
+)
 const plot = ref<HTMLDivElement>()
 const byDate = new Map(calendar.map((d, i) => [d, i]))
 const count = calendar.length
@@ -17,7 +28,10 @@ const ticks = calendar.flatMap((d, i) =>
 )
 const peak = computed(() => Math.max(1, ...a.travel.days.map((d) => d.visits.length)))
 const tracks = computed(() =>
-  a.people.map((p) => ({ ...p, days: a.travel.days.filter((d) => d.name === p.name) })),
+  a.people.map((p) => ({
+    ...p,
+    days: a.travel.days.filter((d) => d.name === p.name).sort((a, b) => a.date.localeCompare(b.date)),
+  })),
 )
 const selection = computed(() => {
   const b = a.state.timeBrush
@@ -59,6 +73,7 @@ function clearDates() {
   picking.value = false
 }
 function openDates() {
+  bands.value = false
   const b = a.state.timeBrush
   from.value = b?.[0].slice(0, 10) ?? calendar[0]
   to.value = b?.[1].slice(0, 10) ?? calendar[count - 1]
@@ -158,16 +173,21 @@ function flag(name: string) {
   <section class="oa-surface time-lanes" aria-label="出行时间线">
     <header class="oa-line">
       <div class="time-heading">
-        <h2>
+        <h2 v-if="!ribbon">
           出行时间线
           <small
             >{{ calendar[0].slice(0, 4) }}.{{ dateLabel(calendar[0]) }} –
             {{ dateLabel(calendar[count - 1]) }}</small
           >
         </h2>
-        <span class="oa-hint"><MousePointer2 />拖选日期高亮到访，点柱查看行程</span>
+        <h2 v-else>哪些行程缺少地点？</h2>
+        <span v-if="!ribbon" class="oa-hint"><MousePointer2 />拖选日期高亮到访，点柱查看行程</span>
       </div>
       <div class="time-controls">
+        <div v-if="a.compare" class="track-switch">
+          <button :aria-pressed="ribbon" @click="bands = true">行程色带</button>
+          <button :aria-pressed="!ribbon" @click="bands = false">时间线</button>
+        </div>
         <template v-if="a.state.timeBrush">
           <button class="oa-pill on" aria-pressed="true" @click="openDates">
             <CalendarRange />{{ dateLabel(a.state.timeBrush[0]) }} – {{ dateLabel(a.state.timeBrush[1]) }} ·
@@ -175,179 +195,221 @@ function flag(name: string) {
           </button>
           <button class="oa-link" aria-label="清除时间刷选" @click="clearDates"><X />清除</button>
         </template>
-        <button class="oa-pill" v-else @click="openDates"><CalendarRange />选择日期</button>
+        <button class="oa-pill" v-else-if="!ribbon" @click="openDates"><CalendarRange />选择日期</button>
       </div>
     </header>
-    <form v-if="picking" class="date-form" @submit.prevent="brush(from, to)">
-      <input
-        type="date"
-        aria-label="刷选起始日期"
-        required
-        v-model="from"
-        :min="calendar[0]"
-        :max="calendar[count - 1]"
-      />
-      至
-      <input
-        type="date"
-        aria-label="刷选结束日期"
-        required
-        v-model="to"
-        :min="from || calendar[0]"
-        :max="calendar[count - 1]"
-      />
-      <button class="oa-pill" :disabled="!from || !to || from > to"><Check />应用日期</button>
-      <button type="button" v-for="d in a.board.dates" :key="d" class="oa-link" @click="brush(d, d)">
-        {{ dateLabel(d) }} 当日
-      </button>
-    </form>
-    <div class="lane-layout">
-      <div class="names">
-        <span class="lane-cap">委员</span>
-        <button
-          v-for="p in tracks"
-          :key="p.name"
-          :data-lane="p.name"
-          :data-mark="a.marked('member', p.name) ?? undefined"
-          :class="{ focused: a.focus === p.name, over: a.hovered('member', p.name) }"
-          @click="a.selectPerson(p.name)"
-          @pointerenter="a.hover('member', p.name)"
-          @pointerleave="a.clearHover()"
-        >
-          <span>{{ p.name }}</span
-          ><span>{{ shortName(p.name) }}</span
-          ><em v-if="flag(p.name)">{{ flag(p.name) }}</em>
+    <CoverageRibbon v-if="ribbon" />
+    <div v-show="!ribbon">
+      <form v-if="picking" class="date-form" @submit.prevent="brush(from, to)">
+        <input
+          type="date"
+          aria-label="刷选起始日期"
+          required
+          v-model="from"
+          :min="calendar[0]"
+          :max="calendar[count - 1]"
+        />
+        至
+        <input
+          type="date"
+          aria-label="刷选结束日期"
+          required
+          v-model="to"
+          :min="from || calendar[0]"
+          :max="calendar[count - 1]"
+        />
+        <button class="oa-pill" :disabled="!from || !to || from > to"><Check />应用日期</button>
+        <button type="button" v-for="d in a.board.dates" :key="d" class="oa-link" @click="brush(d, d)">
+          {{ dateLabel(d) }} 当日
         </button>
-      </div>
-      <div
-        class="time-plot"
-        ref="plot"
-        data-testid="brush-area"
-        @pointerdown="start"
-        @pointermove="move"
-        @pointerup="finish"
-        @pointerleave="leave"
-        @pointercancel="cancel"
-      >
-        <div class="lane-cap axis">
-          <div
-            v-for="tick in ticks"
-            :key="tick.i"
-            :style="{ left: left(tick.i) }"
-            :class="{ major: tick.month, last: tick.i > count - 5 }"
-          >
-            {{ tick.month ? Number(tick.d.slice(5, 7)) + '月' : dateLabel(tick.d) }}
-          </div>
-        </div>
-        <div class="grid-lines">
-          <i
-            v-for="tick in ticks"
-            :key="tick.i"
-            :style="{ left: left(tick.i) }"
-            :class="{ major: tick.month }"
-          />
-          <div
-            v-if="range"
-            class="window"
-            :style="{ left: left(range[0]), width: left(range[1] - range[0] + 1) }"
-          />
-          <div v-if="cursor !== null" class="cross" :style="{ left: left(cursor + 0.5) }" />
-        </div>
-        <div
-          v-for="p in tracks"
-          :key="p.name"
-          class="track"
-          :data-track="p.name"
-          :class="{ fade: a.focus && a.focus !== p.name }"
-        >
+      </form>
+      <div class="lane-layout">
+        <div class="names">
+          <span class="lane-cap">委员</span>
           <button
-            v-for="d in p.days"
-            :key="d.date"
-            class="stem"
-            :data-date="d.date"
-            :class="{
-              hot: hot(d),
-              marked: marked(d),
-              faint: a.highlighted && !marked(d),
-              focused: focusTrip(d),
-            }"
-            :aria-label="
-              p.name + ' ' + d.date + ' · ' + d.visits.length + ' 条到访，' + d.journeys.length + ' 次行程'
-            "
-            :style="{ left: left(at(d.date)), width: left(1) }"
-            @click="$event.detail === 0 && a.openDay(d)"
-            @focus="a.previewDay = d"
-            @blur="a.previewDay = null"
+            v-for="p in tracks"
+            :key="p.name"
+            :data-lane="p.name"
+            :data-mark="a.marked('member', p.name) ?? undefined"
+            :class="{ focused: a.focus === p.name, over: a.hovered('member', p.name) }"
+            @click="a.selectPerson(p.name)"
+            @pointerenter="a.hover('member', p.name)"
+            @pointerleave="a.clearHover()"
           >
-            <i v-if="d.visits.length" :style="{ height: 3 + (d.visits.length / peak) * 17 + 'px' }"
-              ><em :style="{ height: base(d) }"
-            /></i>
-            <b v-if="d.empty.length" />
+            <span>{{ p.name }}</span
+            ><span>{{ shortName(p.name) }}</span
+            ><em v-if="flag(p.name)">{{ flag(p.name) }}</em>
           </button>
         </div>
         <div
-          class="cursor-label"
-          v-if="cursor !== null"
-          :style="{ left: 'clamp(70px, ' + left(cursor + 0.5) + ', 100% - 70px)' }"
+          class="time-plot"
+          ref="plot"
+          data-testid="brush-area"
+          @pointerdown="start"
+          @pointermove="move"
+          @pointerup="finish"
+          @pointerleave="leave"
+          @pointercancel="cancel"
         >
-          <template v-if="temporary?.dragged && range"
-            >{{ dateLabel(calendar[range[0]]) }} – {{ dateLabel(calendar[range[1]]) }}</template
+          <div class="lane-cap axis">
+            <div
+              v-for="tick in ticks"
+              :key="tick.i"
+              :style="{ left: left(tick.i) }"
+              :class="{ major: tick.month, last: tick.i > count - 5 }"
+            >
+              {{ tick.month ? Number(tick.d.slice(5, 7)) + '月' : dateLabel(tick.d) }}
+            </div>
+          </div>
+          <div class="grid-lines">
+            <i
+              v-for="tick in ticks"
+              :key="tick.i"
+              :style="{ left: left(tick.i) }"
+              :class="{ major: tick.month }"
+            />
+            <div
+              v-if="range"
+              class="window"
+              :style="{ left: left(range[0]), width: left(range[1] - range[0] + 1) }"
+            />
+            <div v-if="cursor !== null" class="cross" :style="{ left: left(cursor + 0.5) }" />
+          </div>
+          <div
+            v-for="p in tracks"
+            :key="p.name"
+            class="track"
+            :data-track="p.name"
+            :class="{ fade: a.focus && a.focus !== p.name }"
           >
-          <template v-else
-            >{{ dateLabel(calendar[cursor])
-            }}<span v-if="a.previewDay">
-              · {{ shortName(a.previewDay.name) }}<br />{{ a.previewDay.visits.length }} 到访 ·
-              {{ a.previewDay.journeys.length }} 行程</span
-            ></template
+            <button
+              v-for="d in p.days"
+              :key="d.date"
+              class="stem"
+              :data-date="d.date"
+              :class="{
+                hot: hot(d),
+                marked: marked(d),
+                faint: a.highlighted && !marked(d),
+                focused: focusTrip(d),
+              }"
+              :aria-label="
+                p.name + ' ' + d.date + ' · ' + d.visits.length + ' 条到访，' + d.journeys.length + ' 次行程'
+              "
+              :style="{ left: left(at(d.date)), width: left(1) }"
+              @click="$event.detail === 0 && a.openDay(d)"
+              @focus="a.previewDay = d"
+              @blur="a.previewDay = null"
+            >
+              <i v-if="d.visits.length" :style="{ height: 3 + (d.visits.length / peak) * 17 + 'px' }"
+                ><em :style="{ height: base(d) }"
+              /></i>
+              <b v-if="d.empty.length" />
+            </button>
+          </div>
+          <div
+            class="cursor-label"
+            v-if="cursor !== null"
+            :style="{ left: 'clamp(70px, ' + left(cursor + 0.5) + ', 100% - 70px)' }"
           >
+            <template v-if="temporary?.dragged && range"
+              >{{ dateLabel(calendar[range[0]]) }} – {{ dateLabel(calendar[range[1]]) }}</template
+            >
+            <template v-else
+              >{{ dateLabel(calendar[cursor])
+              }}<span v-if="a.previewDay">
+                · {{ shortName(a.previewDay.name) }}<br />{{ a.previewDay.visits.length }} 到访 ·
+                {{ a.previewDay.journeys.length }} 行程</span
+              ></template
+            >
+          </div>
+        </div>
+        <div class="tallies">
+          <div class="lane-cap"><span>行程</span><span>到访</span></div>
+          <button
+            v-for="p in tracks"
+            :key="p.name"
+            @click="
+              a.list(
+                p.name + ' 的行程',
+                a.travel.journeys.filter((j) => j.trip.person_id === p.name).map((j) => j.trip.trip_id),
+              )
+            "
+          >
+            <span>{{ p.trips }}</span
+            ><span>{{ p.visits }}</span>
+          </button>
         </div>
       </div>
-      <div class="tallies">
-        <div class="lane-cap"><span>行程</span><span>到访</span></div>
-        <button
-          v-for="p in tracks"
-          :key="p.name"
-          @click="
-            a.list(
-              p.name + ' 的行程',
-              a.travel.journeys.filter((j) => j.trip.person_id === p.name).map((j) => j.trip.trip_id),
-            )
-          "
-        >
-          <span>{{ p.trips }}</span
-          ><span>{{ p.visits }}</span>
-        </button>
-      </div>
-    </div>
-    <div class="oa-line foot">
-      <div class="legend">
-        <span><i />每日到访 · 最高 {{ peak }} 条</span>
-        <span v-if="a.compare"><i class="added" />新增</span>
-        <span v-if="!a.travel.hasTime"><b />无到访行程</span>
-        <span v-if="a.highlighted"><i class="mark" />已高亮</span>
-      </div>
-      <div class="tags">
-        <button
-          v-for="o in options"
-          :key="o.name"
-          :disabled="!o.rows.length"
-          :title="'查看' + o.name + '行程'"
-          @click="
-            a.list(
-              o.name + '行程',
-              o.rows.map((j) => j.trip.trip_id),
-              true,
-            )
-          "
-        >
-          {{ o.name }} <b>{{ o.rows.length }}</b> 次
-        </button>
+      <div class="oa-line foot">
+        <div class="legend">
+          <span><i />每日到访 · 最高 {{ peak }} 条</span>
+          <span v-if="a.compare"><i class="added" />新增</span>
+          <span v-if="!a.travel.hasTime"><b />无到访行程</span>
+          <span v-if="a.highlighted"><i class="mark" />已高亮</span>
+        </div>
+        <div class="tags">
+          <button
+            v-for="o in options"
+            :key="o.name"
+            :disabled="!o.rows.length"
+            :title="'查看' + o.name + '行程'"
+            @click="
+              a.list(
+                o.name + '行程',
+                o.rows.map((j) => j.trip.trip_id),
+                true,
+              )
+            "
+          >
+            {{ o.name }} <b>{{ o.rows.length }}</b> 次
+          </button>
+        </div>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.track-switch {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--oa-soft);
+  border: var(--oa-rule);
+  border-radius: var(--oa-radius);
+}
+.track-switch button {
+  border-radius: var(--oa-radius);
+  color: var(--oa-muted);
+  font-size: 12px;
+  padding: 4px 13px;
+  min-height: 25px;
+}
+.track-switch button[aria-pressed='true'] {
+  background: var(--oa-action);
+  color: var(--oa-on-action);
+}
+:global(.oa[data-skin='night'] .time-plot .stem i) {
+  border-radius: 0;
+  width: 53%;
+  background: var(--oa-extra);
+}
+:global(.oa[data-skin='night'] .time-plot .stem i em) {
+  background: linear-gradient(#85e8eb, #318996);
+}
+:global(.oa[data-skin='night'] .time-plot .stem:is(.marked, .hot, .focused) i em) {
+  background: #ffcb75;
+}
+:global(.oa[data-skin='night'] .time-plot .stem.marked i) {
+  background: #ffcb75;
+}
+:global(.oa[data-skin='night'] .time-lanes .legend .mark) {
+  background: #ffcb75;
+}
+:global(.oa[data-skin='paper'] .time-plot .stem i) {
+  border-radius: 0;
+}
 .time-lanes {
   padding: 15px clamp(13px, 1.5vw, 24px) 11px;
   margin-top: var(--oa-space);
@@ -382,8 +444,8 @@ function flag(name: string) {
   font: inherit;
   padding: 4px;
   border-radius: 5px;
-  border: 1px solid #cbdcda;
-  background: white;
+  border: 1px solid var(--oa-line);
+  background: var(--oa-panel);
   min-height: 28px;
 }
 .lane-layout {
@@ -406,7 +468,7 @@ function flag(name: string) {
   height: var(--row-h);
   width: 100%;
   font-size: 12px;
-  border-bottom: 1px solid #edf1f1;
+  border-bottom: 1px solid var(--oa-grid);
 }
 .names button {
   justify-content: flex-start;
@@ -424,21 +486,21 @@ function flag(name: string) {
 .names button em {
   font-style: normal;
   font-size: 10px;
-  color: #99451c;
-  background: #fff1d6;
+  color: var(--oa-accent);
+  background: var(--oa-accent-soft);
   padding: 2px;
 }
 .names button:hover,
 .names button.over,
 .names button.focused,
 .tallies button:hover {
-  background: #e6f4f0;
+  background: var(--oa-hover);
   color: var(--oa-pine);
 }
 .names button[data-mark] {
-  box-shadow: inset 3px 0 #3673aa;
-  color: #244e75;
-  background: #e9f2ff;
+  box-shadow: inset 3px 0 var(--oa-blue);
+  color: var(--oa-blue);
+  background: var(--oa-blue-soft);
 }
 .tallies button,
 .tallies .lane-cap {
@@ -459,14 +521,14 @@ function flag(name: string) {
 .axis div {
   position: absolute;
   font-size: 10px;
-  color: #688186;
+  color: var(--oa-muted);
   transform: translateX(-50%);
   pointer-events: none;
   white-space: nowrap;
 }
 .axis .major {
   font-weight: 650;
-  color: #3c5b61;
+  color: var(--oa-ink);
   font-size: 11px;
 }
 .axis .last {
@@ -480,10 +542,10 @@ function flag(name: string) {
 .grid-lines > i {
   position: absolute;
   height: 100%;
-  border-left: 1px dashed #d8e6e6;
+  border-left: 1px dashed var(--oa-grid);
 }
 .grid-lines > i.major {
-  border-left: 1px solid #bed3d1;
+  border-left: 1px solid var(--oa-line);
 }
 .track {
   position: relative;
@@ -505,7 +567,7 @@ function flag(name: string) {
   cursor: crosshair;
 }
 .stem i {
-  background: #cf692e;
+  background: var(--oa-extra);
   display: flex;
   align-items: flex-end;
   width: 72%;
@@ -517,12 +579,12 @@ function flag(name: string) {
 }
 .stem i em {
   width: 100%;
-  background: #21847c;
+  background: var(--oa-old);
 }
 .stem b,
 .legend b {
-  border: 1px solid #7d9998;
-  background: white;
+  border: 1px solid var(--oa-faint);
+  background: var(--oa-panel);
   border-radius: 2px;
   width: 6px;
   height: 6px;
@@ -538,31 +600,31 @@ function flag(name: string) {
 .stem.marked i em,
 .stem.marked b,
 .legend i.mark {
-  background: #315da0;
+  background: var(--oa-blue);
 }
 .stem.hot,
 .stem.focused {
   opacity: 1;
-  background: #b7d8f4;
-  outline: 1px solid #73a2ca;
+  background: var(--oa-blue-soft);
+  outline: 1px solid var(--oa-blue);
 }
 .stem.hot i,
 .stem.hot i em,
 .stem.focused i,
 .stem.focused i em {
-  background: #17498b;
+  background: var(--oa-blue);
 }
 .window {
   height: 100%;
-  background: #4588db20;
+  background: color-mix(in srgb, var(--oa-blue) 12%, transparent);
   position: absolute;
-  border-inline: 1.4px solid #396fa6;
+  border-inline: 1.4px solid var(--oa-blue);
 }
 .cross {
   height: 100%;
   position: absolute;
   width: 1px;
-  background: #446478;
+  background: var(--oa-faint);
   z-index: 2;
 }
 .cursor-label {
@@ -589,33 +651,38 @@ function flag(name: string) {
 }
 .legend span,
 .tags button {
-  color: #50686c;
+  color: var(--oa-muted);
   gap: 5px;
   font-size: 11px;
 }
 .legend i {
-  background: #21847c;
+  background: var(--oa-old);
   width: 7px;
   height: 10px;
   border-radius: 2px;
 }
 .legend i.added {
-  background: #cf692e;
+  background: var(--oa-extra);
 }
 .tags button {
   padding: 3px 6px;
-  background: #f3f7f7;
+  background: var(--oa-soft);
   border-radius: 4px;
 }
 .tags button b {
-  color: #153b3f;
+  color: var(--oa-ink);
 }
 .tags button:hover {
-  background: #e2f3ee;
+  background: var(--oa-hover);
 }
-@media (min-width:761px) and (max-height:805px){
-  .time-lanes{--row-h:24px;padding-block:10px 8px}
-  .foot{padding-top:7px}
+@media (min-width: 761px) and (max-height: 805px) {
+  .time-lanes {
+    --row-h: 24px;
+    padding-block: 10px 8px;
+  }
+  .foot {
+    padding-top: 7px;
+  }
 }
 @media (max-width: 1100px) {
   .lane-layout {

@@ -7,10 +7,15 @@ import { emptyFilters, useInvestigation } from '../src/shared/store'
 import { getTrips, getVisits } from '../src/shared/data'
 import {
   buildTravel,
+  calendar,
+  dialAngle,
+  dialIndex,
   buildMeetings,
   dayRange,
   geography,
   compareTrips,
+  coverageBands,
+  featuredLinks,
   placeSymbols,
 } from '../src/features/activities/model'
 
@@ -18,6 +23,57 @@ const reporter = { source: 'journalist' } as const
 const fishing = { source: 'FILAH' } as const
 const ferry = 'Haacklee Ferry Terminal'
 const locked = { ...reporter, tripIds: getTrips(fishing).map((t) => t.trip_id) }
+
+describe('B · 环形日历', () => {
+  it('同一个日历日的角度能还原到同一列，首尾留白不跨年', () => {
+    expect(calendar).toHaveLength(125)
+    expect(calendar[0]).toBe('2040-03-31')
+    expect(calendar.at(-1)).toBe('2040-08-02')
+    for (let i = 0; i < calendar.length; i++) {
+      for (const offset of [-0.49, 0, 0.49]) {
+        const angle = dialAngle(i + offset)
+        expect(dialIndex(Math.sin(angle), -Math.cos(angle))).toBe(i)
+      }
+    }
+    expect(dialIndex(0, -1)).toBeNull()
+    expect(dialIndex(0, 0)).toBeNull()
+  })
+})
+
+describe('B · 对照色带与地图视线引导', () => {
+  it('按各自行程时间排序，分开标注地点全缺、仅缺部分和到访齐全', () => {
+    const bands = coverageBands(compareTrips(locked, 'FILAH'))
+    expect(bands.map(({ name, counts }) => [name, counts])).toEqual([
+      ['Carol Limpet', { none: 0, partial: 68, equal: 1 }],
+      ['Seal', { none: 24, partial: 26, equal: 3 }],
+      ['Simone Kat', { none: 36, partial: 24, equal: 7 }],
+    ])
+    const items = bands.flatMap((r) => r.items)
+    expect(new Set(items.map((i) => i.id)).size).toBe(189)
+    expect(items.find((i) => i.id === 'trip_0')).toMatchObject({ before: 0, after: 4, kind: 'none' })
+    expect(items.reduce((total, i) => total + i.after - i.before, 0)).toBe(606)
+    for (const row of bands)
+      expect(row.items.every((t, i) => !i || t.start >= row.items[i - 1].start)).toBe(true)
+  })
+  it('地点筛选和单人样本仍按可见到访计数，空样本没有虚构条带', () => {
+    const byPlace = coverageBands(compareTrips({ ...locked, places: [ferry] }, 'FILAH'))
+    expect(byPlace.flatMap((b) => b.items).filter((v) => v.kind === 'none')).toHaveLength(81)
+    expect(coverageBands(compareTrips({ ...locked, members: ['Simone Kat'] }, 'FILAH'))).toHaveLength(1)
+    expect(coverageBands(compareTrips({ ...reporter, tripIds: [] }, 'TROUT'))).toEqual([])
+  })
+  it('只增强同程量最高的三组，保留并列和所有 21 对原始关联', () => {
+    const geo = geography(getVisits(reporter))
+    const ordered = geo.links.map((l) => l.ids.length)
+    const main = featuredLinks(geo.links)
+    expect(main.map((l) => l.ids.length)).toEqual([117, 82, 77])
+    expect(main[0]).toMatchObject({ a: 'Haacklee', b: 'South Paackland' })
+    expect(geo.links).toHaveLength(21)
+    expect(geo.links.map((l) => l.ids.length)).toEqual(ordered)
+    expect(featuredLinks(geo.links, 1)).toHaveLength(1)
+    expect(featuredLinks(geography(getVisits({ ...reporter, tripIds: ['trip_0'] })).links, 1)).toHaveLength(3)
+    expect(featuredLinks([])).toEqual([])
+  })
+})
 
 describe('B · 会议参与和出行覆盖', () => {
   it('区分讨论参与、计划参与和不同计划数，会议日期不能替代场次', () => {

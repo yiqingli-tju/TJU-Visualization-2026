@@ -10,6 +10,7 @@ import {
   compareTrips,
   geography,
   type Day,
+  type CityPair,
   type Journey,
   type MeetingCell,
   type Reference,
@@ -17,15 +18,11 @@ import {
 
 export const fmt = (n: number) => n.toLocaleString('en-US')
 export const dateLabel = (s: string) => s.slice(5, 10).replace('-', '.')
-export const zones = [
-  ['government', '#227a78'],
-  ['commercial', '#638cbe'],
-  ['tourism', '#1eae92'],
-  ['connector', '#9279ac'],
-  ['residential', '#d5944e'],
-  ['industrial', '#a66869'],
-].map(([key, color]) => ({ key, color, name: zoneName[key] }))
-export const zoneColor = (key: string | null) => zones.find((z) => z.key === key)?.color ?? '#6c868c'
+export const zones = ['government', 'commercial', 'tourism', 'connector', 'residential', 'industrial'].map(
+  (key) => ({ key, color: 'var(--zone-' + key + ')', name: zoneName[key] }),
+)
+export const zoneColor = (key: string | null) => zones.find((z) => z.key === key)?.color ?? 'var(--oa-muted)'
+export type Edition = 'paper' | 'night'
 
 export type Mode = 'map' | 'meetings' | 'compare'
 export type Pane =
@@ -81,6 +78,8 @@ export function createAtlas(start: Mode) {
   })
   const previewDay = ref<Day | null>(null)
   const cityHover = ref<string | null>(null)
+  const previewPair = ref<CityPair | null>(null)
+  const previewIds = computed(() => new Set(previewPair.value?.ids))
   const focus = computed(() => state.value.focus)
   // 会议记录高亮可以关联到人，但不会凭空选中行程。仅在有出行对象时淡化其他到访。
   const highlighted = computed(() =>
@@ -91,10 +90,11 @@ export function createAtlas(start: Mode) {
     return store.marked(kind, id)
   }
   function hovered(kind: SelectableKind, id: string) {
-    return store.isHovered(kind, id)
+    return (kind === 'trip' && previewIds.value.has(id)) || store.isHovered(kind, id)
   }
   function clearHover() {
     store.hover(null)
+    previewPair.value = null
     previewDay.value = null
     cityHover.value = null
   }
@@ -282,6 +282,7 @@ export function createAtlas(start: Mode) {
     focus,
     previewDay,
     cityHover,
+    previewPair,
     cityPlaces,
     notice,
     highlighted,

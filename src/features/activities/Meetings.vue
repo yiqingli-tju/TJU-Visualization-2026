@@ -4,11 +4,19 @@ import { ArrowLeft, ChevronRight, Info, CalendarDays } from '@lucide/vue'
 import { db, getEvidence } from '../../shared/data'
 import { signed, sourceName, sectorName, topicName, shortName } from '../../shared/labels'
 import { multiverse, score } from '../../shared/analytics'
-import { dateLabel, fmt, useAtlas } from './atlas'
+import { dateLabel, fmt, useAtlas, type Edition } from './atlas'
 import type { MeetingCell } from './model'
 import TimeComparison from './TimeComparison.vue'
 const a = useAtlas()
-const scoring = ref(false)
+const props = defineProps<{ edition: Edition }>()
+type MatrixMode = 'counts' | 'dots' | 'score'
+const chosen = ref<MatrixMode | null>(null)
+const display = computed(() => chosen.value ?? 'dots')
+const matrixOptions = [
+  ['counts', '讨论与计划'],
+  ['dots', '参与点阵'],
+  ['score', '评分状态'],
+] as const
 const preview = ref<MeetingCell>()
 const selected = computed(() => a.activeCell?.records.find((r) => r.stance_id === a.state.recordId))
 const cellInfo = computed(() => preview.value ?? a.activeCell)
@@ -42,14 +50,15 @@ function describe(cell: MeetingCell) {
 }
 function counts(n: number, primary: boolean) {
   if (!n) return {}
+  const amount = 0.1 + 0.9 * Math.sqrt(n / peak.value)
   return {
     backgroundColor:
-      'rgba(' +
-      (primary ? '14,123,112' : '53,100,163') +
-      ',' +
-      (0.18 + 0.82 * Math.sqrt(n / peak.value)) +
-      ')',
-    color: n / peak.value > 0.25 ? 'white' : '#193745',
+      'color-mix(in srgb, var(--heat-' +
+      (primary ? 'disc' : 'plan') +
+      ') ' +
+      100 * amount +
+      '%,var(--oa-panel))',
+    color: amount > (props.edition === 'paper' ? 0.68 : 0.51) ? 'var(--heat-ink)' : 'var(--oa-ink)',
   }
 }
 function cellHover(c: MeetingCell) {
@@ -79,7 +88,7 @@ const sectors = computed(() =>
   (['tourism', 'fishing', 'mixed', 'unlabelled'] as const).map((key, i) => ({
     key,
     name: sectorName[key],
-    color: ['#0f8377', '#cc7037', '#748da6', '#b6c3c6'][i],
+    color: ['var(--oa-old)', 'var(--oa-extra)', 'var(--zone-connector)', 'var(--oa-line)'][i],
     count: a.board.records.filter((r) => r.sector === key).length,
   })),
 )
@@ -95,7 +104,8 @@ watch(
   () => a.activeCell?.no,
   () => {
     detail.value?.scrollTo({ top: 0 })
-    if (a.activeCell && window.innerWidth <= 760) detail.value?.scrollIntoView({ block: 'nearest' })
+    if (a.activeCell && detail.value && detail.value.getBoundingClientRect().top > window.innerHeight - 160)
+      detail.value?.scrollIntoView({ block: 'nearest' })
   },
   { flush: 'post' },
 )
@@ -103,123 +113,160 @@ watch(
 
 <template>
   <div class="oa-surface assembly">
-    <section class="matrix">
-      <div class="oa-line">
-        <h2>会议参与 <small>按会议序号</small></h2>
-        <div class="view-switch">
-          <button :aria-pressed="!scoring" @click="scoring = false">讨论与计划</button>
-          <button :aria-pressed="scoring" @click="scoring = true">评分状态</button>
-        </div>
-      </div>
-      <div class="oa-line board-info">
-        <div data-testid="meeting-summary">
-          <b>{{ a.board.discussions }}</b> 条讨论参与　<b>{{ a.board.plans }}</b> 条计划参与　涉及
-          <b>{{ a.board.distinctPlans }}</b> 项计划
-        </div>
-        <span v-if="!scoring"><i />上格讨论 <i class="plans" />下格计划</span>
-        <span v-else><i />有评分 <i class="zero" />零分 <i class="absent" />未评分</span>
-      </div>
-      <div class="board-scroll">
-        <div class="board">
-          <div class="labels mrow">
-            <span>委员</span>
-            <span
-              v-for="m in db.meetings"
-              :key="m.meeting_no"
-              :class="{ known: a.board.dates[m.meeting_no] }"
-              :title="a.board.dates[m.meeting_no] || '仅有场次序号'"
-              >{{ String(m.meeting_no).padStart(2, '0') }}</span
+    <TimeComparison>
+      <template #tools>
+        <div class="meeting-tools">
+          <h3>会议参与 <small>按场次排列</small></h3>
+          <div class="view-switch">
+            <button
+              v-for="[key, label] of matrixOptions"
+              :key="key"
+              :aria-pressed="display === key"
+              @click="chosen = key"
             >
-            <span>参与</span>
+              {{ label }}
+            </button>
           </div>
-          <div
-            class="mrow"
-            v-for="r in a.board.rows"
-            :key="r.name"
-            :class="{
-              focus: a.focus === r.name || a.hovered('member', r.name),
-              related: a.marked('member', r.name),
-            }"
-          >
-            <button
-              class="mname"
-              :title="
-                r.name +
-                ' · ' +
-                r.discussions +
-                ' 条讨论 · ' +
-                r.plans +
-                ' 条计划 · ' +
-                r.distinctPlans +
-                ' 项计划'
-              "
-              @click="a.selectPerson(r.name)"
-              @pointerenter="a.hover('member', r.name)"
-              @pointerleave="endHover()"
+          <div class="oa-line board-info">
+            <div data-testid="meeting-summary">
+              <b>{{ a.board.discussions }}</b> 条讨论参与　<b>{{ a.board.plans }}</b> 条计划参与　涉及
+              <b>{{ a.board.distinctPlans }}</b> 项计划
+            </div>
+            <span v-if="display === 'counts'"><i />上格讨论 <i class="plans" />下格计划</span>
+            <span v-else-if="display === 'dots'"
+              ><i class="dotkey" />讨论<i class="plans" />计划 · 每枚一条</span
             >
-              {{ shortName(r.name) }}
-            </button>
-            <button
-              v-for="c in r.cells"
-              :key="c.no"
-              :data-meeting-cell="r.name + '|' + c.no"
-              :class="[
-                'tile',
-                {
-                  blank: !c.records.length,
-                  marked: c.records.some((s) => a.marked('stance', s.stance_id)),
-                  known: a.board.dates[c.no],
-                },
-              ]"
-              :aria-pressed="a.activeCell?.no === c.no && a.activeCell.name === c.name"
-              :aria-label="c.name + ' 第 ' + c.no + ' 场 · ' + describe(c)"
-              :aria-disabled="!c.records.length"
-              @pointerenter="cellHover(c)"
-              @pointerleave="endHover"
-              @focus="cellHover(c)"
-              @blur="endHover"
-              @click="select(c)"
-            >
-              <template v-if="!c.records.length">·</template>
-              <template v-else-if="scoring">
-                <b v-if="c.records.length - c.zero - c.unscored" class="rated">{{
-                  c.records.length - c.zero - c.unscored
-                }}</b>
-                <b v-if="c.zero" class="zero">{{ c.zero }}</b>
-                <b v-if="c.unscored" class="absent">{{ c.unscored }}</b>
-              </template>
-              <template v-else>
-                <b :style="counts(c.discussions, true)">{{ c.discussions || '' }}</b>
-                <b :style="counts(c.plans, false)">{{ c.plans || '' }}</b>
-              </template>
-            </button>
-            <strong>{{ r.stances }}</strong>
+            <span v-else><i />非零分 <i class="zero" />零分 <i class="absent" />未评分</span>
           </div>
         </div>
-      </div>
-      <div class="micro" v-if="cellInfo">
-        <b>{{ shortName(cellInfo.name) }} · 第 {{ cellInfo.no }} 场</b>　{{ describe(cellInfo) }}
-      </div>
-      <div class="micro" v-else><Info />点格子查看证据。圆点表示无可见记录，不能据此断定缺席。</div>
-      <div class="date-note oa-hint">
-        <CalendarDays />
-        <template v-if="Object.keys(a.board.dates).length"
-          >有日期的场次
-          <button
-            class="oa-link"
-            v-for="(d, n) in a.board.dates"
-            :key="n"
-            :title="'去地图高亮 ' + d + ' 的到访'"
-            @click="checkDate(d)"
-          >
-            #{{ n }} · {{ dateLabel(d) }}<ChevronRight />
-          </button>
-          同日到访仅供核查。
-        </template>
-        <template v-else>当前来源无可见的会议日期，按场次序号对照。</template>
-      </div>
-    </section>
-    <aside class="board-side oa-scroll" ref="detail">
+      </template>
+      <template #default="{ rows, hot }">
+        <span class="swipe-hint">左右滑动查看 16 场会议　↔</span>
+        <div class="board-scroll" aria-label="16 场会议的参与记录" role="region" tabindex="0">
+          <div class="board" :class="{ dotted: display === 'dots' }">
+            <div class="labels mrow">
+              <span>委员</span>
+              <span
+                v-for="m in db.meetings"
+                :key="m.meeting_no"
+                :class="{ known: a.board.dates[m.meeting_no] }"
+                :title="a.board.dates[m.meeting_no] || '仅有场次序号'"
+                >{{ String(m.meeting_no).padStart(2, '0') }}</span
+              >
+              <span class="mobile-total">参与</span>
+            </div>
+            <div
+              class="mrow"
+              v-for="r in rows"
+              :key="r.name"
+              :class="{
+                focus: hot === r.name,
+                related: a.marked('member', r.name),
+              }"
+            >
+              <button
+                class="mname"
+                :title="
+                  r.name +
+                  ' · ' +
+                  r.discussions +
+                  ' 条讨论 · ' +
+                  r.plans +
+                  ' 条计划 · ' +
+                  r.distinctPlans +
+                  ' 项计划'
+                "
+                @click="a.selectPerson(r.name)"
+                @pointerenter="a.hover('member', r.name)"
+                @pointerleave="endHover()"
+              >
+                {{ shortName(r.name) }}
+              </button>
+              <button
+                v-for="c in r.cells"
+                :key="c.no"
+                :data-meeting-cell="r.name + '|' + c.no"
+                :class="[
+                  'tile',
+                  {
+                    blank: !c.records.length,
+                    marked: c.records.some((s) => a.marked('stance', s.stance_id)),
+                    known: a.board.dates[c.no],
+                  },
+                ]"
+                :aria-pressed="a.activeCell?.no === c.no && a.activeCell.name === c.name"
+                :aria-label="c.name + ' 第 ' + c.no + ' 场 · ' + describe(c)"
+                :aria-disabled="!c.records.length"
+                @pointerenter="cellHover(c)"
+                @pointerleave="endHover"
+                @focus="cellHover(c)"
+                @blur="endHover"
+                @click="select(c)"
+              >
+                <template v-if="!c.records.length">{{ display === 'dots' ? '·' : '–' }}</template>
+                <svg v-else-if="display === 'dots'" class="glyph" viewBox="0 0 32 32" aria-hidden="true">
+                  <g
+                    v-for="(r, i) in c.records"
+                    :key="r.stance_id"
+                    :data-event-dot="r.stance_id"
+                    :transform="'translate(' + (4 + (i % 4) * 8) + ' ' + (28 - Math.floor(i / 4) * 8) + ')'"
+                  >
+                    <circle v-if="r.item_kind === 'discussion'" r="3.25" fill="var(--heat-disc)" />
+                    <rect v-else x="-3" y="-3" width="6" height="6" rx=".5" fill="var(--heat-plan)" />
+                  </g>
+                </svg>
+                <template v-else-if="display === 'score'">
+                  <b v-if="c.records.length - c.zero - c.unscored" class="rated">{{
+                    c.records.length - c.zero - c.unscored
+                  }}</b>
+                  <b v-if="c.zero" class="zero">{{ c.zero }}</b>
+                  <b v-if="c.unscored" class="absent">{{ c.unscored }}</b>
+                </template>
+                <template v-else>
+                  <b :style="counts(c.discussions, true)">{{ c.discussions || '' }}</b>
+                  <b :style="counts(c.plans, false)">{{ c.plans || '' }}</b>
+                </template>
+              </button>
+              <strong class="mobile-total">{{ r.stances }}</strong>
+            </div>
+          </div>
+        </div>
+      </template>
+      <template #readout
+        ><div>
+          <div class="micro" v-if="cellInfo">
+            <b>{{ shortName(cellInfo.name) }} · 第 {{ cellInfo.no }} 场</b>　{{ describe(cellInfo) }}
+          </div>
+          <div class="micro" v-else>
+            <Info />点格子查看证据。{{
+              display === 'dots' ? '淡点' : '短横'
+            }}表示无可见记录，不能据此断定缺席。
+          </div>
+          <div class="date-note oa-hint">
+            <CalendarDays />
+            <template v-if="Object.keys(a.board.dates).length"
+              >有日期的场次
+              <button
+                class="oa-link"
+                v-for="(d, n) in a.board.dates"
+                :key="n"
+                :title="'去地图高亮 ' + d + ' 的到访'"
+                @click="checkDate(d)"
+              >
+                #{{ n }} · {{ dateLabel(d) }}<ChevronRight />
+              </button>
+              同日到访仅供核查。
+            </template>
+            <template v-else>当前来源无可见的会议日期，按场次序号对照。</template>
+          </div>
+        </div></template
+      >
+    </TimeComparison>
+    <aside
+      class="board-side oa-scroll"
+      :class="{ reading: a.activeCell && selected, single: focused && !selected }"
+      ref="detail"
+    >
       <div v-if="a.activeCell && selected" data-testid="meeting-evidence" class="evidence-box">
         <div class="oa-line">
           <button class="oa-link" @click="a.closeCell()"><ArrowLeft />整体判断</button
@@ -239,18 +286,20 @@ watch(
             >{{ getEvidence('item', selected.item_id)?.title }}
           </details>
         </div>
-        <button
-          class="stance"
-          v-for="r in a.activeCell.records"
-          :key="r.stance_id"
-          :aria-pressed="selected.stance_id === r.stance_id"
-          @pointerenter="a.hover('stance', r.stance_id)"
-          @pointerleave="a.clearHover()"
-          @click="a.openCell(a.activeCell, r.stance_id)"
-        >
-          <span>{{ r.item_kind === 'plan' ? '计划' : '讨论' }}</span
-          >{{ topicName[r.topic_id] }}<b>{{ r.sentiment === null ? '未评分' : signed(r.sentiment, 2) }}</b>
-        </button>
+        <div class="read-sequence oa-scroll">
+          <button
+            class="stance"
+            v-for="r in a.activeCell.records"
+            :key="r.stance_id"
+            :aria-pressed="selected.stance_id === r.stance_id"
+            @pointerenter="a.hover('stance', r.stance_id)"
+            @pointerleave="a.clearHover()"
+            @click="a.openCell(a.activeCell, r.stance_id)"
+          >
+            <span>{{ r.item_kind === 'plan' ? '计划' : '讨论' }}</span
+            >{{ topicName[r.topic_id] }}<b>{{ r.sentiment === null ? '未评分' : signed(r.sentiment, 2) }}</b>
+          </button>
+        </div>
       </div>
       <template v-else-if="focused">
         <div class="oa-line">
@@ -325,7 +374,7 @@ watch(
                 :style="{
                   width: (48 * Math.abs(s.gap)) / extent + '%',
                   left: 50 + (48 * Math.min(0, s.gap)) / extent + '%',
-                  background: s.gap < 0 ? '#ca6c33' : '#168575',
+                  background: s.gap < 0 ? 'var(--oa-extra)' : 'var(--oa-old)',
                 }"
             /></span>
             <b>{{ signed(s.gap) }}</b>
@@ -359,51 +408,83 @@ watch(
       </template>
     </aside>
   </div>
-  <TimeComparison />
 </template>
 <style scoped>
-.assembly {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--oa-inspector);
+.board-info i.dotkey {
+  border-radius: 50%;
 }
-.matrix,
-.board-side {
-  padding: clamp(14px, 1.5vw, 24px);
+.dotted .tile {
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.dotted .tile:hover,
+.dotted .tile[aria-pressed='true'] {
+  background: var(--oa-soft);
+}
+.dotted .tile .glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 34px;
+  padding: 2px;
+}
+.dotted .tile.blank {
+  opacity: 0.56;
+}
+.assembly {
+  --heat-plan: var(--zone-commercial);
+}
+:global(.oa[data-skin='night'] .assembly) {
+  --heat-plan: #ffc074;
+}
+:global(.oa .oa-meetings .scores-box button[aria-pressed='true']) {
+  box-shadow: inset 2px 0 var(--oa-accent-fill);
+}
+:global(.oa .oa-meetings .take b) {
+  font: 650 16px/1.5 var(--oa-display);
+  color: var(--oa-ink);
+}
+.assembly {
   min-width: 0;
 }
-.matrix {
+.meeting-tools {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 11px;
-  min-height: 398px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.meeting-tools .board-info {
+  margin-left: auto;
+  gap: 22px;
 }
 .view-switch {
   display: flex;
-  background: #f0f4f3;
+  background: var(--oa-soft);
   border-radius: 7px;
   padding: 3px;
 }
 .view-switch button {
   font-size: 12px;
   line-height: 1.5;
-  color: #52696e;
+  color: var(--oa-muted);
   padding: 4px 10px;
   border-radius: 5px;
 }
 .view-switch button[aria-pressed='true'] {
-  background: white;
+  background: var(--oa-panel);
   color: var(--oa-pine);
   font-weight: 650;
   box-shadow: 0 1px 4px #1a414614;
 }
 .board-info {
-  color: #546f74;
+  color: var(--oa-muted);
   font-size: 12px;
 }
 .board-info b {
   font-size: 16px;
-  color: #173c43;
+  color: var(--oa-ink);
 }
 .board-info span {
   display: flex;
@@ -412,7 +493,7 @@ watch(
 }
 .board-info i,
 .labels-sector i {
-  background: #0e7b70;
+  background: var(--heat-disc);
   border-radius: 2px;
   width: 10px;
   height: 10px;
@@ -420,19 +501,21 @@ watch(
   margin-left: 6px;
 }
 .board-info .plans {
-  background: #3564a3;
+  background: var(--heat-plan);
 }
 .board-scroll {
+  width: max(46%, 514px);
   overflow-x: auto;
   scrollbar-width: thin;
 }
 .board {
-  min-width: 526px;
-  padding: 2px;
+  min-width: 490px;
+  padding: 0 3px;
 }
 .mrow {
   display: grid;
-  grid-template-columns: clamp(56px, 7vw, 89px) repeat(16, minmax(0, 1fr)) 33px;
+  height: var(--seat);
+  grid-template-columns: clamp(55px, 5vw, 81px) repeat(16, minmax(0, 1fr));
   gap: clamp(3px, 0.4vw, 7px);
   font-size: 12px;
   align-items: center;
@@ -440,30 +523,49 @@ watch(
   border-radius: 5px;
 }
 .labels {
-  color: #597379;
+  color: var(--oa-muted);
   font-size: 11px;
   text-align: center;
-  margin-bottom: 4px;
+  margin-bottom: 0;
+  height: var(--axis);
 }
 .labels span:first-child {
   text-align: left;
   padding-left: 5px;
 }
 .labels .known {
-  color: #986526;
+  color: var(--oa-accent);
   font-weight: 650;
-  background: #fff3dc;
+  background: var(--oa-accent-soft);
   border-radius: 4px;
 }
 .mrow strong {
   text-align: center;
 }
+.mobile-total {
+  display: none;
+}
 .mrow.focus {
-  background: #e2f3ec;
+  color: var(--oa-accent);
+}
+.mrow.focus .mname {
+  font-weight: 750;
+}
+.dotted .mrow.focus :is(circle, rect) {
+  fill: var(--oa-accent);
+}
+.dotted .mrow.focus rect {
+  fill: none;
+  stroke: var(--oa-accent);
+  stroke-width: 1.4;
+}
+.dotted .tile.known.blank {
+  background: none;
+  color: var(--oa-accent);
 }
 .mrow.related .mname {
-  color: #24518b;
-  background: #deedff;
+  color: var(--oa-blue);
+  background: var(--oa-blue-soft);
 }
 .mname {
   font-weight: 570;
@@ -483,7 +585,7 @@ watch(
   line-height: 1;
   border-radius: 4px;
   overflow: hidden;
-  background: #edf3f2;
+  background: var(--oa-soft);
 }
 .tile b {
   display: grid;
@@ -495,35 +597,39 @@ watch(
   cursor: default;
   justify-content: center;
   align-items: center;
-  color: #93a9ab;
+  color: var(--oa-faint);
 }
 .tile.known.blank {
-  background: #f8f4eb;
+  background: var(--oa-accent-soft);
 }
 .tile:hover:not(.blank),
 .tile.marked {
-  outline: 1.5px solid #4a69a4;
+  outline: 1.5px solid var(--oa-blue);
   outline-offset: 1px;
 }
 .tile[aria-pressed='true'] {
-  outline: 2px solid #112d3d;
+  outline: 2px solid var(--oa-accent);
   outline-offset: 1px;
 }
 .tile .rated {
-  background: #247e71;
-  color: white;
+  background: var(--heat-disc);
+  color: var(--heat-ink);
 }
 .tile .zero,
 .board-info i.zero {
-  background: #fff;
-  color: #4e6568;
-  border: 1px solid #809697;
+  background: var(--oa-panel);
+  color: var(--oa-muted);
+  border: 1px solid var(--oa-faint);
   border-radius: 4px;
 }
 .tile .absent,
 .board-info i.absent {
-  background: repeating-linear-gradient(-45deg, #f4dfca 0 2px, #fff6e9 2px 5px);
-  color: #7a491a;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--oa-accent) 25%, var(--oa-panel)) 0 2px,
+    var(--oa-accent-soft) 2px 5px
+  );
+  color: var(--oa-accent);
 }
 .micro,
 .date-note {
@@ -533,7 +639,7 @@ watch(
   min-height: 20px;
   gap: 6px;
   font-size: 12px;
-  color: #49656b;
+  color: var(--oa-muted);
 }
 .micro svg,
 .date-note svg {
@@ -555,8 +661,82 @@ watch(
   justify-content: space-between;
   gap: 14px;
   border-left: 1px solid var(--oa-line);
-  min-height: 100%;
-  height: 0;
+  flex-flow: row;
+  align-items: start;
+  height: auto;
+  border: 0;
+  margin: clamp(21px, 4vh, 56px) 0 24px;
+  gap: 4%;
+  overflow: visible;
+  padding: 0;
+}
+.board-side > div {
+  flex: 1;
+  min-width: 0;
+}
+.board-side > .oa-line {
+  flex: 0 0 15%;
+  display: block;
+}
+.board-side > .oa-line .oa-key {
+  display: inline-block;
+  margin-top: 10px;
+}
+.board-side .oa-line h2 {
+  font: 600 24px var(--oa-display);
+  margin-bottom: 5px;
+}
+.read-sequence {
+  max-height: 190px;
+}
+.board-side .evidence-box {
+  display: grid;
+  grid-template-columns: 20% 1fr 31%;
+  gap: 4px 4%;
+  align-items: start;
+}
+.evidence-box .quote {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin: 0;
+}
+.evidence-box .read-sequence {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+}
+.evidence-box > .oa-line,
+.evidence-box > h2,
+.evidence-box > .oa-hint {
+  grid-column: 1;
+}
+.board-side.single > h2 {
+  font: 560 29px var(--oa-display);
+}
+.board-side.single > div.individual {
+  flex: 1.7;
+  min-width: 210px;
+}
+.board-side.single > .take,
+.board-side.single > p {
+  flex: 1.25;
+}
+.board-side > .scores-box {
+  min-width: 229px;
+}
+.board-side > .oa-line h2 {
+  font-size: clamp(18px, 1.6vw, 27px);
+}
+.oa-meetings .date-note {
+  border: none;
+  padding-top: 2px;
+}
+.board-side .band {
+  height: 10px;
+  border-radius: 1px;
+}
+.board-side > .take {
+  margin: 0;
+  max-width: 29em;
 }
 .board-side h3 {
   font-size: 13px;
@@ -567,17 +747,17 @@ watch(
   overflow: hidden;
   height: 17px;
   margin: 10px 0 6px;
-  background: #eef2f1;
+  background: var(--oa-soft);
 }
 .band i + i {
-  box-shadow: inset 1px 0 white;
+  box-shadow: inset 1px 0 var(--oa-panel);
 }
 .labels-sector {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 3px;
-  color: #526b70;
+  color: var(--oa-muted);
   font-size: 11px;
 }
 .labels-sector i {
@@ -602,12 +782,12 @@ watch(
 }
 .scores-box button:hover,
 .stance:hover {
-  background: #f0f5f5;
+  background: var(--oa-soft);
 }
 .scores-box button[aria-pressed='true'],
 .stance[aria-pressed='true'] {
-  background: #e8f4f1;
-  color: #0a6159;
+  background: var(--oa-hover);
+  color: var(--oa-pine);
 }
 .rule {
   position: relative;
@@ -618,7 +798,7 @@ watch(
   content: '';
   left: 50%;
   height: 100%;
-  border-left: 1px solid #97afae;
+  border-left: 1px solid var(--oa-faint);
 }
 .rule i {
   position: absolute;
@@ -627,16 +807,16 @@ watch(
   border-radius: 1px;
 }
 .take {
-  background: #f0f6f6;
+  background: var(--oa-soft);
   border-radius: 10px;
   font-size: 12px;
   padding: 13px;
   line-height: 1.65;
-  color: #416169;
+  color: var(--oa-muted);
 }
 .take b {
   font-size: 14px;
-  color: #104b4b;
+  color: var(--oa-ink);
 }
 .take p {
   margin-top: 4px;
@@ -651,7 +831,7 @@ watch(
   font-size: 13px;
   min-height: 29px;
   align-items: center;
-  border-bottom: 1px solid #e4eeed;
+  border-bottom: 1px solid var(--oa-grid);
 }
 .individual span {
   color: var(--oa-muted);
@@ -662,14 +842,14 @@ watch(
 .quote {
   margin: 10px 0;
   padding: 11px;
-  background: #f3f7f6;
+  background: var(--oa-soft);
   border-radius: 7px;
   font-size: 11px;
-  color: #557075;
+  color: var(--oa-muted);
 }
 .quote p {
   font-size: 14px;
-  color: #1e3f44;
+  color: var(--oa-ink);
   line-height: 1.5;
   margin: 5px 0;
   overflow-wrap: anywhere;
@@ -689,43 +869,108 @@ watch(
 }
 .stance span {
   font-size: 11px;
-  color: #637b82;
+  color: var(--oa-muted);
 }
 .stance b {
   margin-left: auto;
 }
-@media (max-width: 900px) {
-  .assembly {
-    grid-template-columns: minmax(0, 1fr) 280px;
+@media (max-width: 1120px) {
+  .meeting-tools .board-info {
+    margin-left: 0;
+  }
+  .board-side {
+    gap: 2%;
+  }
+  .board-side .labels-sector {
+    justify-content: flex-start;
+    gap: 5px 12px;
+  }
+}
+@media (max-width: 1030px) {
+  .mobile-total {
+    display: block;
+  }
+  .board-scroll {
+    width: 100%;
+  }
+  .mrow {
+    grid-template-columns: 60px repeat(16, minmax(0, 1fr)) 30px;
+  }
+  .board-side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 23px;
+  }
+  .board-side > .oa-line {
+    flex-basis: 100%;
+    display: flex;
+  }
+  .board-side > .take {
+    min-width: 32%;
+  }
+  .board-side .evidence-box {
+    display: block;
+  }
+  .board-side .quote {
+    margin: 11px 0;
   }
   .tile {
-    font-size: 10px;
-  }
-  .board {
-    min-width: 485px;
-  }
-  .matrix,
-  .board-side {
-    padding: 12px;
+    height: 33px;
   }
 }
 @media (max-width: 760px) {
-  .assembly {
-    grid-template-columns: 1fr;
-  }
   .board-side {
-    min-height: 0;
-    height: auto;
-    max-height: 480px;
-    border-left: 0;
-    border-top: 1px solid var(--oa-line);
+    display: block;
+  }
+  .board-side > .oa-line {
+    display: flex;
+  }
+  .board-side > div {
+    margin: 0 0 18px;
+  }
+  .board-side .oa-line .oa-key {
+    margin-top: 0;
   }
   .board-info b {
     font-size: 14px;
   }
+  .meeting-tools .board-info {
+    gap: 6px;
+  }
   .view-switch button {
     font-size: 11px;
     padding: 4px 6px;
+  }
+  .board {
+    min-width: 474px;
+  }
+  .mrow {
+    gap: 2px;
+  }
+}
+.swipe-hint {
+  display: none;
+}
+@media (max-width: 520px) {
+  .swipe-hint {
+    display: block;
+    color: var(--oa-muted);
+    font-size: 11px;
+  }
+  .mname,
+  .labels span:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--oa-bg);
+    box-shadow: 4px 0 5px -4px var(--oa-line);
+  }
+  .board-scroll {
+    overscroll-behavior-x: contain;
+    scroll-padding-left: 63px;
+  }
+  .board {
+    padding-left: 0;
   }
 }
 </style>

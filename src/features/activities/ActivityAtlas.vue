@@ -11,7 +11,8 @@ import {
   Minimize2,
   RotateCcw,
   SlidersHorizontal,
-  Waves,
+  Sun,
+  Moon,
   X,
 } from '@lucide/vue'
 import { sourceName, shortName, topicName } from '../../shared/labels'
@@ -19,18 +20,31 @@ import { getEvidence } from '../../shared/data'
 import FilterDialog from '../../shared/components/FilterDialog.vue'
 import HistoryDialog from '../../shared/components/HistoryDialog.vue'
 import DialogFrame from '../../shared/components/DialogFrame.vue'
-import { provideAtlas, type Mode } from './atlas'
+import InvestigationScene from '../../shared/components/InvestigationScene.vue'
+import SeaField from '../../shared/components/SeaField.vue'
+import { provideAtlas, type Mode, type Edition } from './atlas'
+import NightDial from './NightDial.vue'
 import OceanMap from './OceanMap.vue'
 import Inspector from './Inspector.vue'
 import Timeline from './Timeline.vue'
 import Meetings from './Meetings.vue'
 import './atlas.css'
+import './openAtlas.css'
 
 const props = defineProps<{ start: Mode }>()
+const edition = defineModel<Edition>('edition', { required: true })
 const emit = defineEmits<{ close: [] }>()
 const a = provideAtlas(props.start)
 const store = a.store
 const dialog = ref<HTMLDialogElement>()
+const largeMap = ref(false)
+const dial = computed(() => edition.value === 'night' && a.mode === 'map' && !largeMap.value)
+function jumpToTime() {
+  dialog.value?.querySelector('.time-lanes')?.scrollIntoView({ block: 'start' })
+}
+watch([() => a.mode, edition, () => a.resetIndex], () => {
+  largeMap.value = false
+})
 const filters = ref<InstanceType<typeof FilterDialog>>()
 const historyPopup = ref<InstanceType<typeof HistoryDialog>>()
 const help = ref<InstanceType<typeof DialogFrame>>()
@@ -40,6 +54,23 @@ const modes = [
   { key: 'meetings', name: '会议与时间', icon: ChartNoAxesCombined },
   { key: 'compare', name: '遗漏对照', icon: ArrowLeftRight },
 ] as const
+// 仅替换展示方式。既不重建调查，也不在共享快照里追加外观操作。
+function changeEdition(e: Edition) {
+  edition.value = e
+  const mode = a.mode === 'map' ? '' : a.mode + '/'
+  history.replaceState(history.state, '', '#activities/' + mode + e)
+}
+watch(
+  () => props.start,
+  (next) => a.show(next),
+)
+watch(
+  () => a.mode,
+  (mode) => {
+    const next = '#activities/' + (mode === 'map' ? '' : mode + '/') + edition.value
+    if (location.hash !== next) history.replaceState(history.state, '', next)
+  },
+)
 const criterion = computed(() => {
   const f = a.state.filters
   return [
@@ -73,11 +104,35 @@ function close() {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-label="委员活动图谱" class="oa" @close="close">
+  <dialog
+    ref="dialog"
+    aria-label="委员活动图谱"
+    class="oa"
+    :data-skin="edition"
+    :data-mode="a.mode"
+    @close="close"
+  >
+    <SeaField :night="edition === 'night'" />
     <div class="oa-header">
       <div class="oa-bound oa-hrow">
         <div class="oa-brand">
-          <i><Waves /></i>Oceanus<span>委员活动</span>
+          <svg
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+            width="37"
+            height="37"
+            fill="none"
+            stroke="currentColor"
+          >
+            <circle cx="20" cy="20" r="16" opacity=".55" />
+            <circle cx="20" cy="20" r="12.8" stroke-dasharray="1 3" />
+            <path d="M20 0V8 M20 32V40 M0 20H8 M32 20H40" />
+            <g transform="rotate(29 20 20)">
+              <path d="M20 3L24 20 20 37 16 20Z" fill="var(--oa-panel)" />
+              <path d="M20 3L24 20H16Z" fill="var(--oa-accent)" stroke="var(--oa-accent)" />
+            </g>
+          </svg>
+          <div>Oceanus<span>委员活动图谱</span></div>
         </div>
         <nav aria-label="分析视角">
           <button
@@ -91,6 +146,24 @@ function close() {
           </button>
         </nav>
         <div class="oa-tools">
+          <div class="oa-appearance" role="group" aria-label="外观">
+            <button
+              aria-label="纸上海图"
+              title="纸上海图"
+              :aria-pressed="edition === 'paper'"
+              @click="changeEdition('paper')"
+            >
+              <Sun />海图
+            </button>
+            <button
+              aria-label="夜航"
+              title="夜航"
+              :aria-pressed="edition === 'night'"
+              @click="changeEdition('night')"
+            >
+              <Moon />夜航
+            </button>
+          </div>
           <button class="oa-icon" title="操作说明" aria-label="操作说明" @click="help?.open()">
             <CircleHelp />
           </button>
@@ -178,13 +251,25 @@ function close() {
         </button>
         <span v-if="a.notice" role="status">{{ a.notice }}</span>
       </div>
-      <Meetings v-if="a.mode === 'meetings'" :key="a.resetIndex" />
+      <div v-if="a.mode === 'meetings'" class="oa-meetings">
+        <Meetings :key="a.resetIndex" :edition="edition" />
+      </div>
       <template v-else>
-        <div class="oa-split oa-surface">
-          <OceanMap :key="'map' + a.resetIndex" />
+        <InvestigationScene
+          class="oa-stage"
+          label="群岛活动与到访"
+          :class="{ orbital: dial, inspecting: a.pane.kind !== 'overview' }"
+        >
+          <div :class="dial ? 'dial-stage' : 'flat-stage'">
+            <OceanMap :key="'map' + a.resetIndex" :in-dial="dial" />
+            <NightDial v-if="dial" @expand="largeMap = true" @timeline="jumpToTime" />
+            <button v-if="largeMap" class="oa-link dial-return" @click="largeMap = false">
+              ↺ 返回环形日历
+            </button>
+          </div>
           <Inspector :key="'side' + a.resetIndex" />
-        </div>
-        <Timeline :key="'time' + a.resetIndex" />
+          <Timeline :key="'time' + a.resetIndex" />
+        </InvestigationScene>
       </template>
       <div class="oa-fineprint">
         <span>VAST 2025　/　MC2　·　Q2</span>
@@ -201,15 +286,15 @@ function close() {
       <section class="guide">
         <h3>谁去了哪里？</h3>
         <p>
-          圆的面积表示到访数，小圆保留最小可点尺寸。地点按最近城市汇总，两座城市之间的线越粗，同时出现这两座城市的行程越多。点城市找地点，再查单次行程。引线指向地点原坐标。地点名可能来自记者补全或按坐标生成。
+          圆的面积表示到访数，小圆保留最小可点尺寸。地点按最近城市汇总，两地之间的线越粗，共同行程越多。默认突出同程数最高的三对，保留并列。点城市找地点，再查单次行程。引线指向地点原坐标。地点名可能来自记者补全或按坐标生成。
         </p>
         <h3>出行与参会是否一致？</h3>
         <p>
-          点时间线的人名聚焦，点柱子查行程。拖选一段时间只高亮到访，筛选才会改变统计样本。会议按场次排列，行程日期与地点不会筛掉会议。切换到“会议与时间”比较参与次数和出行区间。
+          夜航的日历从三月末顺时针读到八月初，六条环带分别代表六位委员，短柱共用同一到访数刻度。沿弧拖选或使用下方时间轴选日期。点时间线的人名聚焦，点柱子查行程。拖选一段时间只高亮到访，筛选才会改变统计样本。会议按场次排列，行程日期与地点不会筛掉会议。切换到“会议与时间”比较参与次数和出行区间。
         </p>
         <h3>同一批行程里漏了什么？</h3>
         <p>
-          “遗漏对照”在当前筛选下锁定基准方的行程，并切到记者版。默认使用渔业方，选择其他基准会重新锁定。左右拖动地图分隔线看两份材料。切走后仍保留锁定，可点锁形按钮解除。
+          “遗漏对照”在当前筛选下锁定基准方的行程，并切到记者版。默认使用渔业方，选择其他基准会重新锁定。拖动地图分隔线对照两边，切到行程色带检查哪些地点记录有缺失。切走后仍保留锁定，可点锁形按钮解除。
         </p>
         <h3>回到工作台</h3>
         <p>

@@ -81,6 +81,17 @@ export const calendar = Array.from({ length: 1 + (last - first) / oneDay }, (_, 
   new Date(first + i * oneDay).toISOString().slice(0, 10),
 )
 
+// 正北两侧各留 16°。角度以正北为零，顺时针递增，和 d3.arc 一致。
+const gap = (16 * Math.PI) / 180
+const step = (2 * (Math.PI - gap)) / calendar.length
+export const dialAngle = (i: number) => gap + (i + 0.5) * step
+export function dialIndex(x: number, y: number) {
+  if (!x && !y) return null
+  const theta = (Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)
+  const i = Math.floor((theta - gap) / step)
+  return i < 0 || i >= calendar.length ? null : i
+}
+
 /** 只对当前可见、同人的推断区间判断重叠，忽略点区间、只在端点相接的情况。 */
 function overlap(journeys: Journey[]) {
   for (const rows of group(
@@ -165,6 +176,37 @@ export type GeoPoint = {
   placeIds: string[]
 }
 export type CityPair = { a: string; b: string; ids: string[] }
+
+/** 排名只改变笔画，不改变样本。阈值处的并列城市对同时保留。 */
+export function featuredLinks(links: CityPair[], take = 3) {
+  if (take < 1 || !links.length) return []
+  const ordered = [...links].sort((x, y) => y.ids.length - x.ids.length)
+  const threshold = ordered[Math.min(take, ordered.length) - 1].ids.length
+  return ordered.filter((link) => link.ids.length >= threshold)
+}
+
+export type CoverageKind = 'none' | 'partial' | 'equal'
+/** 行程已按基准方 ID 固定。逐人在一个有序行中展示，格宽不编码时间。 */
+export function coverageBands(comparison: ReturnType<typeof compareTrips>) {
+  const { before, after } = comparison
+  const bands = group(after.journeys, (j) => j.trip.person_id)
+  return [...bands]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, journeys]) => {
+      const counts = { none: 0, partial: 0, equal: 0 }
+      const items = [...journeys]
+        .sort((a, b) => a.trip.start.localeCompare(b.trip.start))
+        .map((journey) => {
+          const { trip_id: id, start } = journey.trip
+          const base = before.byId.get(id)?.visits.length ?? 0
+          const total = journey.visits.length
+          const kind: CoverageKind = base === total ? 'equal' : base === 0 ? 'none' : 'partial'
+          counts[kind]++
+          return { id, start, kind, before: base, after: total, journey }
+        })
+      return { name, items, counts }
+    })
+}
 const centers = new Map(
   basemap.features.flatMap((f) =>
     f.properties.kind === 'city' && f.geometry.type === 'Point'

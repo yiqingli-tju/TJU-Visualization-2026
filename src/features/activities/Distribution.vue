@@ -4,10 +4,13 @@ import { arc, pie, type PieArcDatum } from 'd3'
 import { ArrowRight, ChevronRight, MapPin, Search, Route } from '@lucide/vue'
 import { sourceName } from '../../shared/labels'
 import { fmt, useAtlas, zoneColor, zones } from './atlas'
+import { featuredLinks } from './model'
 
 const a = useAtlas()
 const total = computed(() => a.travel.visits.length)
 const hovered = ref<string>()
+const expanded = ref(false)
+const byPlace = ref(false)
 const parts = computed(() =>
   zones
     .map((z) => {
@@ -30,13 +33,26 @@ const ring = arc<unknown, PieArcDatum<(typeof parts.value)[number]>>()
   .cornerRadius(2.5)
 const leaders = computed(() => [...a.geo.places].sort((a, b) => b.visits.length - a.visits.length))
 const extra = computed(() => a.compare?.extra.length ?? 0)
+const topPairs = computed(() => featuredLinks(a.geo.links))
+const recoveredPlaces = computed(() =>
+  a.geo.places
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      count: p.visits.filter((v) => a.extraIds.has(v.visit_id)).length,
+    }))
+    .filter((p) => p.count)
+    .sort((x, y) => y.count - x.count)
+    .slice(0, 3),
+)
 const dominant = computed(() => [...parts.value].sort((x, y) => y.added - x.added)[0])
 const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '—')
 </script>
 <template>
-  <div v-if="a.compare" class="distribution compare-panel">
+  <div v-if="a.compare" class="distribution compare-panel" :class="{ 'show-recovery': byPlace }">
+    <div class="dateline">02.3　/　{{ a.reference === 'union' ? '双方并集' : a.reference }}　×　记者版</div>
     <div class="oa-line">
-      <h2>同程到访对照</h2>
+      <h2>漏掉的足迹<em>。</em></h2>
       <button
         class="oa-link"
         @click="
@@ -68,6 +84,9 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
       补回的到访中，<b>{{ rate(dominant.added, extra) }}</b> 位于{{ dominant.name }}。
     </p>
     <p v-else class="delta-summary">这批行程下，记者版没有新增到访。</p>
+    <button v-if="recoveredPlaces.length" class="oa-link" @click="byPlace = !byPlace">
+      {{ byPlace ? '按区域比较' : '按新增地点查看' }}<ChevronRight />
+    </button>
     <div class="delta-list">
       <button
         v-for="p in parts"
@@ -104,11 +123,28 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
       }}
       <ChevronRight />
     </button>
+    <div v-if="recoveredPlaces.length" class="night-extra" data-testid="recovery-list">
+      <div class="oa-line">
+        <h3>新增到访最多的地点</h3>
+        <small>新增条数</small>
+      </div>
+      <button
+        v-for="p of recoveredPlaces"
+        :key="p.id"
+        @click="a.selectPlace(p.id)"
+        @pointerenter="a.hover('place', p.id)"
+        @pointerleave="a.clearHover()"
+      >
+        <span>{{ p.name }}</span
+        ><b>+{{ p.count }}</b
+        ><ChevronRight />
+      </button>
+    </div>
   </div>
   <div v-else class="distribution">
+    <div class="dateline">02.1　/　OCEANUS　·　2040</div>
     <div class="oa-line">
-      <h2>到访分布</h2>
-      <button class="oa-link" @click="a.navigate({ kind: 'places' })"><Search /> 查找地点</button>
+      <h2>群岛足迹<em>。</em></h2>
     </div>
     <div class="metrics">
       <button
@@ -140,7 +176,13 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
         ><span>地点</span>
       </button>
     </div>
-    <div class="zone-chart" v-if="total">
+    <div class="oa-line browse-place">
+      <button class="oa-link" @click="a.navigate({ kind: 'places' })"><Search /> 查找地点</button>
+      <button class="oa-link" :aria-pressed="expanded" @click="expanded = !expanded">
+        {{ expanded ? '回到概览' : '查看区域构成' }}<ChevronRight />
+      </button>
+    </div>
+    <div class="zone-chart" v-if="total" v-show="expanded">
       <div class="ring">
         <svg viewBox="-60 -60 120 120" aria-label="各类区域的到访占比" @mouseleave="hovered = undefined">
           <path
@@ -169,12 +211,17 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
           @mouseenter="hovered = part.key"
           @click="a.selectGroup({ zone: part.key })"
         >
-          <i :style="{ background: part.color }" />{{ part.name }}<b>{{ fmt(part.count) }}</b>
+          <i :style="{ background: part.color }" />{{ part.name }}
+          <span class="zone-bar"
+            ><span :style="{ width: (part.count / total) * 100 + '%', background: part.color }"
+          /></span>
+          <b>{{ fmt(part.count) }}</b
+          ><small class="zone-rate">{{ rate(part.count, total) }}</small>
         </button>
       </div>
     </div>
     <p class="oa-empty" v-else>当前范围内没有可见地点。可改选来源或放宽筛选。</p>
-    <div v-if="leaders.length" class="leaders">
+    <div v-if="leaders.length && !expanded" class="leaders">
       <div class="oa-line">
         <h3>高频地点</h3>
         <button class="oa-link" @click="a.navigate({ kind: 'places' })">查看全部<ChevronRight /></button>
@@ -192,10 +239,149 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
         ><ChevronRight />
       </button>
     </div>
+    <div v-if="topPairs.length && !expanded" class="night-extra" data-testid="pair-list">
+      <div class="oa-line">
+        <h3>常见同程</h3>
+        <small>共同行程数</small>
+      </div>
+      <button
+        v-for="pair of topPairs"
+        :key="pair.a + pair.b"
+        class="pair-row"
+        @click="a.list(pair.a + ' · ' + pair.b, pair.ids, true)"
+        @focus="a.previewPair = pair"
+        @blur="a.clearHover()"
+        @pointerenter="a.previewPair = pair"
+        @pointerleave="a.clearHover()"
+      >
+        <span>{{ pair.a }} · {{ pair.b }}</span
+        ><b>{{ pair.ids.length }}</b>
+        <i :style="{ width: (pair.ids.length / topPairs[0].ids.length) * 100 + '%' }" />
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.night-extra {
+  display: none;
+  border-top: var(--oa-rule);
+  padding-top: 14px;
+}
+.night-extra .oa-line {
+  margin-bottom: 7px;
+}
+.night-extra button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+  font-size: 12px;
+  text-align: left;
+  position: relative;
+}
+.night-extra button:hover {
+  background: var(--oa-hover);
+}
+.night-extra button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.night-extra button b {
+  margin-left: auto;
+  color: var(--oa-accent);
+  font-family: var(--oa-mono);
+}
+.night-extra button i {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: var(--oa-pine);
+  border-radius: 2px;
+  left: 0;
+}
+.night-extra .pair-row:first-of-type i {
+  background: var(--oa-accent);
+}
+.night-extra .pair-row:not(:first-of-type) b {
+  color: var(--oa-pine);
+}
+@media (min-width: 1080px) {
+  :global(.oa[data-skin='night'] .night-extra) {
+    display: block;
+  }
+  :global(.oa[data-skin='night'] .distribution .leaders > button) {
+    min-height: 31px;
+  }
+}
+.zone-bar,
+.zone-rate {
+  display: none;
+}
+:global(.oa[data-skin='paper'] .distribution .zone-rate) {
+  width: 42px;
+  display: block;
+  text-align: right;
+  font-size: 11px;
+}
+:global(.oa[data-skin='paper'] .distribution .zone-chart) {
+  display: block;
+  padding-block: 9px;
+}
+:global(.oa[data-skin='paper'] .distribution .ring) {
+  display: none;
+}
+:global(.oa[data-skin='paper'] .distribution .zone-bar) {
+  display: block;
+  height: 6px;
+  flex: 1;
+  margin: 0 5px;
+  background: var(--oa-track);
+}
+.zone-bar span {
+  display: block;
+  height: 100%;
+}
+:global(.oa[data-skin='paper'] .distribution .zone-list b) {
+  width: 30px;
+  text-align: right;
+}
+:global(.oa[data-skin='paper'] .distribution .zone-list button) {
+  min-height: clamp(20px, 2.75vh, 30px);
+}
+:global(.oa[data-skin='paper'] .distribution .zone-list button i) {
+  width: 0;
+  display: none;
+}
+:global(.oa[data-skin='paper'] .distribution .metrics b) {
+  font: normal clamp(25px, 2.62vw, 41px) / 1.24 var(--oa-nums);
+  letter-spacing: -0.03em;
+}
+:global(.oa[data-skin='paper'] .distribution .metrics > button:first-child b) {
+  color: var(--oa-accent);
+}
+:global(.oa[data-skin='night'] .distribution .metrics b) {
+  font-family: var(--oa-nums);
+  letter-spacing: -0.055em;
+}
+:global(.oa[data-skin='night'] .distribution .ring svg) {
+  filter: drop-shadow(0px 0px 7px #52c4d626);
+}
+:global(.oa[data-skin='night'] .distribution .ring::after) {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(#abdae67a 0deg 1deg, transparent 1deg 5deg);
+  mask-image: radial-gradient(circle closest-side, transparent 92%, black 93% 99%, transparent 100%);
+}
+:global(.oa[data-skin='night'] .distribution .ring b) {
+  letter-spacing: -0.02em;
+  font: 550 clamp(16px, 1.42vw, 22px) var(--oa-mono);
+}
 .distribution {
   padding: clamp(14px, 1.4vw, 23px);
   display: flex;
@@ -295,7 +481,7 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
 .leaders > button:hover,
 .leaders > button.active,
 .delta-list button:hover {
-  background: #eaf5f3;
+  background: var(--oa-hover);
 }
 .zone-list button i {
   height: 9px;
@@ -322,7 +508,7 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
 .leaders > button svg {
   width: 14px;
   height: 14px;
-  color: #839ba3;
+  color: var(--oa-faint);
 }
 .extra-stat b,
 .delta-summary b,
@@ -331,9 +517,9 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
 }
 .delta-summary {
   font-size: 13px;
-  color: #324c4e;
+  color: var(--oa-ink);
   line-height: 1.5;
-  background: #fcf4ea;
+  background: var(--oa-accent-soft);
   border-radius: 7px;
   padding: 9px 11px;
 }
@@ -355,29 +541,30 @@ const rate = (n: number, m: number) => (m ? ((n * 100) / m).toFixed(1) + '%' : '
   height: 9px;
   border-radius: 2px;
   overflow: hidden;
-  background: #f1f5f4;
+  background: var(--oa-soft);
 }
 .track i {
   display: block;
   height: 100%;
-  background: #187770;
+  background: var(--oa-old);
 }
 .track i + i {
-  background: #d76c35;
+  background: var(--oa-extra);
 }
 .recover {
   font-weight: 600;
   font-size: 13px;
   padding: 9px 8px;
-  color: #12605b;
+  color: var(--oa-pine);
   border-radius: 7px;
-  background: #e7f4ef;
+  background: var(--oa-hover);
 }
 .recover svg:last-child {
   margin-left: auto;
 }
 .recover:enabled:hover {
-  background: #d1ece3;
+  color: var(--oa-panel);
+  background: var(--oa-pine);
 }
 @media (max-height: 840px), (min-width: 1300px) and (max-height: 905px) {
   .distribution {

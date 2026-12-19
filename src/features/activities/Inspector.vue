@@ -54,7 +54,7 @@ watch(
   () => {
     term.value = ''
     root.value?.scrollTo({ top: 0 })
-    if (a.pane.kind !== 'overview' && window.innerWidth <= 760)
+    if (a.pane.kind !== 'overview' && window.innerWidth <= 790)
       root.value?.scrollIntoView({ block: 'nearest' })
   },
   { flush: 'post' },
@@ -241,7 +241,7 @@ watch(
 <style scoped>
 .inspector {
   border-left: 1px solid var(--oa-line);
-  background: white;
+  background: var(--oa-panel);
 }
 .detail {
   padding: 0 18px 16px;
@@ -252,7 +252,7 @@ watch(
   border-bottom: 1px solid var(--oa-line);
   position: sticky;
   top: 0;
-  background: #fffffff5;
+  background: var(--oa-panel);
   z-index: 1;
 }
 .detail > header h3 {
@@ -286,14 +286,14 @@ watch(
   width: 15px;
   top: 9px;
   left: 8px;
-  color: #58787d;
+  color: var(--oa-muted);
 }
 .lookup input {
   width: 100%;
   padding: 6px 5px 6px 30px;
-  border: 1px solid #d0dddc;
+  border: 1px solid var(--oa-line);
   border-radius: 6px;
-  background: #f7faf9;
+  background: var(--oa-soft);
   font-size: 13px;
   outline-offset: 1px;
 }
@@ -308,7 +308,7 @@ watch(
 .person-bars button i {
   display: block;
   height: 7px;
-  background: #298478;
+  background: var(--oa-old);
   border-radius: 0 2px 2px 0;
 }
 .person-bars button b {
@@ -320,7 +320,7 @@ watch(
   display: flex;
   justify-content: flex-start;
   font-size: 13px;
-  border-bottom: 1px solid #e9efed;
+  border-bottom: 1px solid var(--oa-grid);
 }
 .line-item span {
   flex: 1;
@@ -341,14 +341,14 @@ watch(
 .instant svg {
   width: 15px;
   height: 15px;
-  color: #7b9195;
+  color: var(--oa-faint);
   flex: none;
 }
 .line-item:hover,
 .line-item.active,
 .instant button:hover,
 .person-bars button:hover {
-  background: #e9f6f2;
+  background: var(--oa-hover);
 }
 .trip-title {
   margin-bottom: 2px;
@@ -362,7 +362,7 @@ watch(
   padding: 9px 11px;
   margin-top: 10px;
   border-radius: 6px;
-  background: #f2f6f5;
+  background: var(--oa-soft);
   line-height: 1.7;
 }
 .trip-time svg {
@@ -380,7 +380,7 @@ watch(
 .instant {
   position: relative;
   padding: 4px 0 7px 15px;
-  border-left: 1px solid #bcd7d3;
+  border-left: 1px solid var(--oa-line);
   margin-left: 4px;
 }
 .instant::before {
@@ -388,22 +388,22 @@ watch(
   position: absolute;
   top: 8px;
   left: -4px;
-  background: white;
+  background: var(--oa-panel);
   border-radius: 50%;
   width: 5px;
   height: 5px;
-  border: 1.5px solid #18786c;
+  border: 1.5px solid var(--oa-old);
 }
 .moment {
   font-size: 12px;
-  color: #59767b;
+  color: var(--oa-muted);
 }
 .moment em {
   font-style: normal;
   font-size: 11px;
   padding: 2px 6px;
-  color: #80551d;
-  background: #fff3df;
+  color: var(--oa-accent);
+  background: var(--oa-accent-soft);
   border-radius: 3px;
   margin-left: 3px;
 }
@@ -425,8 +425,8 @@ watch(
   white-space: nowrap;
 }
 .instant button.active {
-  box-shadow: inset 2px 0 #346b9c;
-  background: #ecf5fb;
+  box-shadow: inset 2px 0 var(--oa-blue);
+  background: var(--oa-blue-soft);
 }
 .trace {
   font-size: 12px;
