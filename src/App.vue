@@ -32,6 +32,13 @@ import SeaField from './shared/components/SeaField.vue'
 import type { Edition } from './features/activities/atlas'
 import { signed } from './shared/labels'
 import './shared/workbook.css'
+import './shared/investigation.css'
+import SourceMatrix from './features/sources/SourceMatrix.vue'
+import RestoreSteps from './features/sources/RestoreSteps.vue'
+import RulePlot from './features/sources/RulePlot.vue'
+import PortraitStudy from './features/people/PortraitStudy.vue'
+import VoiceStudy from './features/people/VoiceStudy.vue'
+import RosterStudy from './features/people/RosterStudy.vue'
 
 const store = useInvestigation()
 const filters = ref<InstanceType<typeof FilterDialog>>()
@@ -116,8 +123,13 @@ const selectionLabel = computed(() => {
         <nav aria-label="调查章节">
           <button @click="jump('origin')">材料来源</button>
           <button @click="jump('scores-room')">行业分差</button>
+          <button @click="jump('restore-room')">补回证据</button>
+          <button @click="jump('rules-room')">口径检验</button>
           <button @click="jump('traces-room')">活动比较</button>
           <button @click="launch" title="展开委员活动图谱">委员足迹</button>
+          <button @click="jump('people-room')">个人画像</button>
+          <button @click="jump('voices-room')">理由网络</button>
+          <button @click="jump('rosters-room')">换人实验</button>
           <button @click="openTrace">原始证据</button>
         </nav>
         <div class="book-tools">
@@ -232,19 +244,25 @@ const selectionLabel = computed(() => {
       <InvestigationScene id="scores-room" class="chapter argument" label="两方的指控">
         <div class="chapter-copy">
           <div class="chapter-tag">01　/　材料对照</div>
-          <h2>同一批人，<br />结论相同吗？</h2>
+          <h2>两份指控，<br />哪一方有据？</h2>
           <p>固定算法，比较四种来源。再固定来源，换一种计权方法。</p>
           <p class="pull-number">{{ signed(store.current.gap) }}</p>
           <p>{{ sourceName[store.state.source] }} · 旅游均分减渔业均分</p>
         </div>
         <SourceComparison />
+        <SourceMatrix @trace="openTrace"/>
       </InvestigationScene>
+      <RestoreSteps @trace="openTrace"/>
+      <RulePlot @trace="openTrace"/>
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
         <ActivityTable ref="activity" v-model:edition="edition" />
       </InvestigationScene>
+      <PortraitStudy @trace="openTrace" @atlas="launch"/>
+      <VoiceStudy @trace="openTrace"/>
+      <RosterStudy @picker="roster?.open()" />
       <InvestigationScene id="evidence-room" class="chapter traces" label="个人与证据">
         <div class="chapter-copy">
-          <div class="chapter-tag">03　/　证据回查</div>
+          <div class="chapter-tag">06　/　证据回查</div>
           <h2>{{ store.selected?.person ?? '没有可见记录' }}</h2>
           <template v-if="pickedRows.length">
             <p>当前列表有 {{ store.records.length }} 条，其中 {{ pickedRows.length }} 条已高亮。</p>

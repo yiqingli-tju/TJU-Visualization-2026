@@ -66,7 +66,7 @@ const tally = computed(() => {
     <div class="score-grid score-axis">
       <span>来源</span>
       <div><span>−2</span><span>渔业较高</span><span>0</span><span>旅游较高</span><span>+2</span></div>
-      <span>分差</span>
+      <span>样本与计权单位</span><span>分差</span>
     </div>
     <button
       v-for="r in store.comparison"
@@ -83,6 +83,9 @@ const tally = computed(() => {
           :class="r.gap >= 0 ? 'tourism' : 'fishing'"
           :style="{ width: scale(Math.abs(r.gap)) + '%', left: (r.gap >= 0 ? 50 : 50 - scale(-r.gap)) + '%' }"
         ></i>
+      </span>
+      <span class="cohorts" :title="'旅游 / 渔业 · 样本条数与' + (store.state.memberEqual?'实际人数':'计权单位数')">
+        <small v-for="key in (['tourism','fishing'] as const)" :key="key">{{key==='tourism'?'旅':'渔'}} {{r[key].count}} 条 · {{r[key].groups}}{{store.state.memberEqual?'人':'组'}}</small>
       </span>
       <strong :class="r.gap === null ? 'muted' : r.gap >= 0 ? 'pos' : 'neg'">{{ signed(r.gap) }}</strong>
     </button>
@@ -175,4 +178,9 @@ const tally = computed(() => {
 .sample {
   flex-basis: 100%;
 }
+.scores .score-grid{grid-template-columns:78px minmax(0,1fr) 118px 70px}
+.cohorts{display:flex;flex-direction:column;font-size:12px;text-align:right}
+.cohorts small{color:var(--book-muted);font-variant-numeric:tabular-nums}
+@media(max-width:1050px){.scores .score-grid{grid-template-columns:66px 1fr 96px 61px;gap:4px}.score-axis div span:nth-child(even){display:none}}
+@media(max-width:530px){.scores .score-grid{grid-template-columns:52px 1fr 83px 52px;gap:3px;padding-inline:0}.cohorts small{font-size:10px}.score-axis span{font-size:10px}.scores .score-row svg{display:none}}
 </style>

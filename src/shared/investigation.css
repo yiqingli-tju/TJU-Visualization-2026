@@ -1,0 +1,55 @@
+/* 章节共享色彩、排版和断点，专题主图在各自的组件里排版。 */
+.workbook{
+ --fish:#b75325;--tour:#006d6c;--muteline:color-mix(in srgb,var(--book-hair) 59%,transparent);
+ --ink:var(--book-ink);--dim:var(--book-muted);--muted:var(--book-muted);
+ --thread:color-mix(in srgb,var(--book-tide) 30%,transparent);
+ --ghost:color-mix(in srgb,var(--book-tide) 7%,transparent)
+}
+.workbook[data-skin=night]{--fish:#ffbb72;--tour:#65d6d2}
+.workbook .book-line{gap:12px}
+.workbook .book-line nav{min-width:0;max-width:100%;overflow:auto;scrollbar-width:thin;gap:clamp(10px,1.15vw,23px)}
+.workbook .book-line nav button{flex:none;font-size:13px;letter-spacing:0}
+.workbook :is(.book-tools,.book-logo){flex-shrink:0}
+.workbook .argument{flex-wrap:wrap;gap:36px 4vw}
+.workbook .argument>.scores{min-width:0}
+.workbook .study{width:min(88%,1390px);margin:auto;position:relative;padding:clamp(45px,7.5vh,98px) 0;scroll-margin-top:124px;color:var(--book-ink)}
+.study::before{content:'';position:absolute;height:1px;left:0;right:0;top:0;background:linear-gradient(90deg,transparent,var(--book-hair),transparent)}
+.story-head,.story-line,.story-links,.story-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.story-head{align-items:end;margin-bottom:30px}
+.story-head h2{font:600 clamp(29px,3.4vw,58px)/1.32 var(--book-title);letter-spacing:-.04em;margin:9px 0 0;display:block}
+.story-head p,.story-read{font-size:clamp(14px,1.07vw,17px);max-width:35em;line-height:1.85;color:var(--book-muted)}
+.story-read b,.story-head p b{color:var(--book-action);font-weight:650}
+.study h3,.argument .study h3{font:600 clamp(17px,1.52vw,26px)/1.5 var(--book-title);margin:0}
+.story-links,.story-switch{justify-content:flex-start;gap:7px 22px}
+.story-links button,.story-switch button,.story-action{font-size:13px;color:var(--book-muted);padding:5px 0;border-bottom:1.5px solid transparent}
+.story-action,.story-switch button[aria-pressed=true],.story-links button[aria-pressed=true]{color:var(--book-action);border-color:currentColor;font-weight:600}
+.workbook :is(.story-action,.story-switch button,.story-links button):hover{text-decoration:underline;text-underline-offset:5px}
+.workbook :is(.study,.book-line,.argument) :is(button,a,select,input,[tabindex]):focus-visible{outline:2px solid var(--book-action);outline-offset:2px}
+.story-note{font-size:12px;line-height:1.75;color:var(--book-muted)}
+.story-mono{font:500 13px var(--book-mono);letter-spacing:-.02em}
+.study .na{color:var(--book-muted)}
+.study .tourism{color:var(--tour)}
+.study .fishing{color:var(--fish)}
+.study .tie{color:var(--book-ink)}
+.story-empty{line-height:1.8;color:var(--book-muted);padding:20px 0}
+.story-columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;gap:5vw}
+.story-items{display:flex;flex-direction:column;gap:15px;align-items:stretch;min-width:0}
+.story-items>button{align-self:start}
+.story-list{max-height:260px;overflow:auto;scrollbar-width:thin}
+.story-list button{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--muteline);font-size:13px;text-align:left}
+.story-list button:hover,.story-list button[aria-pressed=true]{color:var(--book-action);background:var(--ghost)}
+.story-list button b{white-space:nowrap;font-family:var(--book-mono)}
+.story-quote{font:italic clamp(18px,1.6vw,26px)/1.4 Georgia,serif;margin:2px 0;color:var(--book-ink);overflow-wrap:anywhere}
+.study code{background:none;color:var(--book-muted);font:11px/1.45 var(--book-mono);overflow-wrap:anywhere;padding:0}
+@media (max-width:1150px){.workbook .study{width:93%}.story-columns{gap:3vw}.story-head p{max-width:31em}.workbook .book-line nav button{font-size:12px}}
+@media(max-width:790px){
+ .workbook .study{width:91%;scroll-margin-top:155px;padding:44px 0}
+ .story-columns{grid-template-columns:minmax(0,1fr);gap:24px}
+ .workbook .book-line nav{gap:17px;justify-content:flex-start;flex:0 0 100%;scrollbar-width:none}
+ .workbook .book-line{height:auto;gap:2px}
+ .story-head{gap:9px;margin-bottom:22px}.story-head p{max-width:100%}.story-links,.story-switch{gap:4px 13px}
+ .story-items{gap:11px}
+ .story-line{gap:8px}
+ .workbook .argument{gap:20px}
+}
+@media(max-width:385px){.workbook .book-line .book-tools{gap:0}.workbook .book-tools .quiet{padding:2px}}
