@@ -101,12 +101,16 @@ describe('A · 成对比较与复现', () => {
     const s = useInvestigation()
     const old = s.capture('原始')
     const restoration = { source: 'TROUT' as const, order: ['Carol Limpet', 'Simone Kat'] }
-    s.change('更改补回顺序', { restoration })
+    s.change('更改补回顺序', { restoration, profileBase: 'FILAH' })
     const next = s.capture('换序')
     s.restore(old)
     expect(s.state.restoration).toBeUndefined()
     s.restore(next)
     expect(s.state.restoration).toEqual(restoration)
+    expect(s.state.profileBase).toBe('FILAH')
+    s.reset()
+    expect(s.state.restoration).toBeUndefined()
+    expect(s.state.profileBase).toBeUndefined()
     expect(() =>
       s.change('损坏的次序', { restoration: { ...restoration, order: ['Seal', 'Seal'] } }),
     ).toThrow()

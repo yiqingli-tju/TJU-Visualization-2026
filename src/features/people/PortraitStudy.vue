@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useInvestigation } from '../../shared/store'
 import { getEvidence } from '../../shared/data'
-import { signed, sourceName, shortName, zoneName } from '../../shared/labels'
+import { signed, sourceName, shortName } from '../../shared/labels'
 import { portrait, reporterMembers, type Party } from './model'
 import type { Source, Visit } from '../../shared/types'
 import VisitFlow from './VisitFlow.vue'
 import MissingRanks from './MissingRanks.vue'
 const emit = defineEmits<{ trace: []; atlas: []; sample: []; voices: [] }>()
 const s = useInvestigation()
-const party = ref<Party>('TROUT')
+const party = computed<Party>({
+  get: () => s.state.profileBase ?? (s.state.source === 'FILAH' ? 'FILAH' : 'TROUT'),
+  set: (value) => s.change('个人画像对照' + sourceName[value], { profileBase: value }),
+})
 const names = computed(() => reporterMembers.filter((n) => !s.query.members || s.query.members.includes(n)))
 const candidate = 'Teddy Goldstein'
 const selected = computed(
@@ -44,31 +47,21 @@ function move(delta: number) {
   const n = (offset.value + delta + rows.length) % rows.length
   showMissing([rows[n], ...rows.filter((_, i) => i !== n)])
 }
-watch(
-  () => s.state.source,
-  (q) => {
-    if (q === 'TROUT' || q === 'FILAH') party.value = q
-  },
-)
-s.$onAction(({ name, after }) => {
-  if (name === 'reset' || name === 'restore' || name === 'rewind')
-    after(() => {
-      party.value = s.state.source === 'FILAH' ? 'FILAH' : 'TROUT'
-    })
-})
 function choose(name: string, source: Source = s.state.source) {
   s.change('核查 ' + name + ' · ' + sourceName[source], {
     focus: name,
     source,
+    profileBase: source === 'TROUT' || source === 'FILAH' ? source : party.value,
     missing: false,
     search: '',
     recordId: null,
   })
 }
-function showMissing(rows: Visit[], name = selected.value) {
+function showMissing(rows: Visit[], name = selected.value, base = party.value) {
   if (!rows.length) return
   s.change('记者版 · ' + shortName(name) + ' 的新增到访', {
     source: 'journalist',
+    profileBase: base,
     focus: name,
     tab: 'trip',
     recordId: rows[0].trip_id,
@@ -93,8 +86,7 @@ function seeTrip() {
   }
 }
 function seeLoss(rows: Visit[], name: string) {
-  party.value = 'FILAH'
-  showMissing(rows, name)
+  showMissing(rows, name, 'FILAH')
 }
 function seeMeeting() {
   const r = person.value.additions.stances[0]

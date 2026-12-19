@@ -280,3 +280,29 @@
     animation: none !important;
   }
 }
+
+.workbook .walkthrough {
+  display: inline-flex;
+  gap: 12px;
+  color: var(--book-muted);
+  font-size: 13px;
+  letter-spacing: 0.065em;
+  padding: 9px 0;
+  margin: 12px 0 0;
+}
+.walkthrough:before {
+  content: '';
+  display: block;
+  height: 1px;
+  width: 42px;
+  background: var(--book-tide);
+}
+.workbook .walkthrough:hover {
+  color: var(--book-action);
+}
+@media (max-width: 790px) {
+  .workbook .walkthrough {
+    margin-top: 0;
+    padding: 3px 0 9px;
+  }
+}

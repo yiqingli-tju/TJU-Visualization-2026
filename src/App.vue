@@ -39,6 +39,8 @@ import PortraitStudy from './features/people/PortraitStudy.vue'
 import VoiceStudy from './features/people/VoiceStudy.vue'
 import RosterStudy from './features/people/RosterStudy.vue'
 
+import InvestigationTour from './InvestigationTour.vue'
+const tour = ref<InstanceType<typeof InvestigationTour>>()
 const store = useInvestigation()
 const filters = ref<InstanceType<typeof FilterDialog>>()
 const roster = ref<InstanceType<typeof RosterDialog>>()
@@ -184,6 +186,14 @@ const selectionLabel = computed(() => {
             <button v-else @click="openTrace">核对原始记录 <ArrowDown /></button>
             <button @click="launch">进入活动图谱 <ArrowUpRight /></button>
           </div>
+          <button
+            class="walkthrough"
+            data-guide-start
+            title="每一步加载独立案例，可随时恢复原调查"
+            @click="tour?.start()"
+          >
+            8 步调查导览 <ArrowUpRight />
+          </button>
         </div>
         <SourceThreads ref="threads" @trace="openTrace" />
       </InvestigationScene>
@@ -262,6 +272,7 @@ const selectionLabel = computed(() => {
         ><span>记录覆盖有限，态度分差不能直接证明决策偏袒。</span>
       </footer>
     </main>
+    <InvestigationTour ref="tour" @jump="jump" />
   </div>
   <FilterDialog ref="filters" />
   <RosterDialog ref="roster" @open-all="jump('rosters-room')" />
@@ -269,6 +280,10 @@ const selectionLabel = computed(() => {
   <DialogFrame ref="help" title="如何核对一条线索">
     <section class="guide">
       <h3>先选材料</h3>
+      <p>
+        首页「8
+        步调查导览」为每个问题加载一组独立条件。中途可以照常选人、切换规则。点「返回原调查」恢复导览前的分析状态，点「留在此步」保留当前状态。「重置」或恢复其他快照会结束导览。分享请导出操作快照。
+      </p>
       <p>
         旅游方 TROUT 指责委员会偏向渔业，渔业方 FILAH 则质疑旅游业受到优待。双方并集按关系 ID
         去重。记者版还包含额外记录，覆盖更广，仍可能有遗漏。
