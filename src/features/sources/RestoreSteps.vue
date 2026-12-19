@@ -5,6 +5,7 @@ import { sourceName, shortName, signed, topicName } from '../../shared/labels'
 import { restoreEvidence, compareClaim, type BaseSource } from './model'
 import RestorePath from './RestorePath.vue'
 import Waterfall from './Waterfall.vue'
+import FragmentStudy from './FragmentStudy.vue'
 import OrderStudy from './OrderStudy.vue'
 import { checkOrders, currentStep } from './orders'
 const emit = defineEmits<{ trace: []; rules: []; align: [] }>()
@@ -21,7 +22,7 @@ const record = computed(
 )
 const baseline = computed(() => s.comparison.find((r) => r.source === 'union')!)
 const origins = ['TROUT', 'FILAH', 'union'] as const
-const charts = { waterfall: '证据瀑布', curve: '双口径曲线', orders: '全部顺序' } as const
+const charts = { waterfall: '证据瀑布', curve: '双口径曲线', orders: '全部顺序', detail: '拆分证据' } as const
 const mode = computed(() => s.state.restoreChart ?? 'curve')
 const audit = computed(() => checkOrders(view.value, s.options))
 const step = computed(() => currentStep(view.value, selected.value?.name))
@@ -124,7 +125,15 @@ function inspect() {
         </button>
       </div>
     </div>
-    <div class="story-columns">
+    <FragmentStudy
+      v-if="mode === 'detail' && selected"
+      :series="view"
+      :person="selected.name"
+      @pick="reveal"
+      @trace="emit('trace')"
+      @align="emit('align')"
+    />
+    <div v-else class="story-columns">
       <div class="story-items">
         <div class="story-line">
           <div class="story-switch">
@@ -226,6 +235,16 @@ function inspect() {
           >。记者版只去掉此人 <b>{{ signed(selected.without.gap) }}</b
           >。
         </p>
+        <button
+          v-if="mode !== 'curve'"
+          class="story-action"
+          data-split-step
+          @click="
+            s.change('检验本步议题', { restoreChart: 'detail', fragmentTest: 'omit', fragmentBy: 'topic' })
+          "
+        >
+          少补哪个议题，结论会变？ ↗
+        </button>
         <div class="beads">
           <button
             v-for="r of selected.rows"

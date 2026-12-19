@@ -20,12 +20,7 @@ const nodes = computed(() =>
         y,
         role: k ? 'org' : 'member',
         label: k ? p.name : shortName(p.name),
-        short: k
-          ? p.name
-              .split(' ')
-              .map((w) => w[0])
-              .join('')
-          : shortName(p.name),
+        short: k ? p.name.split(' ').slice(0, 2).join(' ') : shortName(p.name),
         selected: p.rows.some((r) => r.item_id === props.active),
       }
     }),
@@ -231,6 +226,9 @@ function artist(n: (typeof nodes.value)[number]) {
     display: none;
   }
   .node.org small {
+    max-width: 17vw;
+    min-width: 52px;
+    text-align: left;
     display: block;
     left: 29px;
   }

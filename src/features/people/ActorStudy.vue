@@ -94,12 +94,12 @@ function restoreAll() {
     <div class="story-switch">
       <button data-actor-close @click="emit('close')">返回理由网络</button>
       <button
-        aria-pressed="true"
+        :aria-pressed="current?.id === outing"
         @click="example"
         :disabled="!g.events.some((x) => x.id === outing)"
         data-actor-example
       >
-        历史街区徒步游
+        示例 · 历史街区徒步游
       </button>
     </div>
     <div class="story-switch">
@@ -119,8 +119,8 @@ function restoreAll() {
     <div>
       <ActorLinks :graph="g" :active="current.id" :source="s.state.source" @pick="use" />
       <p class="story-note">
-        中间按场次排，圆为讨论，菱形为计划。点一端选人或组织，再点中间事项读原话。<br />图中依据同一事项 ID
-        连线，不能据此推断有人私下接触。
+        中间按场次排，圆为讨论，菱形为计划。两端点越大，参与的同类事项越多。点一端选人或组织，再点中间事项读原话。<br />图中依据同一事项
+        ID 连线，不能据此推断有人私下接触。
       </p>
     </div>
     <div class="testimony">
