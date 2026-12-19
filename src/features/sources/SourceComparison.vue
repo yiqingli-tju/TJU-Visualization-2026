@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import SourceMatrix from './SourceMatrix.vue'
+import MemberScores from './MemberScores.vue'
 import { baseRoster, useInvestigation } from '../../shared/store'
 import { comparisonNotice, directionName, signed, sourceName, shortName } from '../../shared/labels'
 import { comparisonIssue, direction, rosterSummary } from '../../shared/analytics'
 
 const store = useInvestigation()
-const emit = defineEmits<{ trace: [] }>()
+const emit = defineEmits<{ trace: []; restore: [] }>()
+const personal = computed(() => store.state.scoreView === 'members')
 const claim = (party: 'TROUT' | 'FILAH') => {
   const r = store.comparison.find((x) => x.source === party)!
   const gap = r.gap
@@ -73,18 +75,38 @@ const tally = computed(() => {
     <header class="story-head">
       <div>
         <div class="chapter-tag">Q1　/　来源对照</div>
-        <h2 id="score-heading">两方各自听了谁的声音？</h2>
+        <h2 id="score-heading">{{ personal ? '谁的分差最大？' : '两方各自听了谁的声音？' }}</h2>
       </div>
-      <p>
+      <p v-if="personal">
+        同一个人的参与一旦被选入，记录就与记者版一致。连线两端对比他的旅游与渔业均分。横向间距越大，两行业评分相差越多。
+      </p>
+      <p v-else>
         两方共有 <b>{{ overlap }}</b> 条参与，合并去重后有
         <b>{{ store.comparison[2].rows.length }}</b> 条。记者版还收录了
         <b>{{ store.comparison[3].rows.length - store.comparison[2].rows.length }}</b> 条。
       </p>
     </header>
     <div class="story-line">
-      <p class="story-note">
-        圆心是条数，覆盖率以本人记者版为分母。浅刻线表示遗漏。点击圆环同步来源与委员。<br />分差 = 旅游均分 −
-        渔业均分。{{ weightingNote }}。
+      <div class="story-switch">
+        <button
+          data-overview="coverage"
+          :aria-pressed="!personal"
+          @click="store.change('来源覆盖', { scoreView: 'coverage' })"
+        >
+          来源覆盖
+        </button>
+        <button
+          data-overview="members"
+          :aria-pressed="personal"
+          @click="store.change('比较委员评分', { scoreView: 'members' })"
+        >
+          委员评分
+        </button>
+      </div>
+      <p class="story-note" v-if="!personal">
+        圆心是条数，覆盖率以本人记者版为分母，浅刻线表示遗漏。<br />分差 = 旅游均分 − 渔业均分。{{
+          weightingNote
+        }}。
       </p>
       <div class="story-switch">
         <button :aria-pressed="unit === '条'" @click="mode('record')">逐条等权</button>
@@ -97,7 +119,8 @@ const tally = computed(() => {
         </button>
       </div>
     </div>
-    <SourceMatrix />
+    <MemberScores v-if="personal" @trace="emit('trace')" @restore="emit('restore')" />
+    <SourceMatrix v-else />
     <div class="story-line">
       <div class="means">
         <span v-for="k in ['tourism', 'fishing'] as const" :key="k" :class="k">

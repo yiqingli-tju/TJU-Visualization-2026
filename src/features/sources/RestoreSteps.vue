@@ -155,7 +155,7 @@ function inspect() {
         <template v-else-if="mode === 'waterfall'">
           <Waterfall :series="view" :selected="selected?.name" @pick="reveal" />
           <p class="story-note">
-            每次补回一人的记录，重算旅游均分减渔业均分。下方读累计分差。虚线接续上一步，“—”表示无法计算增量。
+            每步补回一人的参与，再算两行业均分差。斜纹柱从零起算，实心柱接续前一步。各步按未舍入值重算。
           </p>
         </template>
         <OrderStudy
@@ -187,7 +187,7 @@ function inspect() {
       </div>
       <div v-if="selected && record" class="story-items">
         <div class="story-note" v-if="impact.length && mode === 'curve'">
-          只补回一人就能使分差反向的有 {{ impact.map((p) => shortName(p.name)).join('、') }}
+          单独补回即可让分差翻转的有 {{ impact.map((p) => shortName(p.name)).join('、') }}
         </div>
         <h3>
           <small>{{ s.state.missing && s.state.focus === selected.name ? '已定位' : '遗漏预览' }}</small>
@@ -207,16 +207,17 @@ function inspect() {
             ><template v-else>前后存在不可比结果，不计算增量。</template>
           </p>
           <p class="story-read" v-if="effect.count" data-order-range>
-            在 {{ effect.count }} 种可比顺序中，补入此人时 <b>{{ effect.crossings }} 次</b>跨过零线。<template
-              v-if="effect.count > 1"
+            补回 {{ shortName(effect.name) }} 时，<b
+              >{{ effect.count }} 种可比顺序中有 {{ effect.crossings }} 种跨零</b
+            >。<template v-if="effect.count > 1"
               >本步增量为 {{ signed(effect.min) }} 至 {{ signed(effect.max) }}。</template
             >
           </p>
           <p v-else class="story-read">没有可比较补回前后的顺序。</p>
         </div>
         <p class="story-read">
-          原材料只补这组，分差为 <b>{{ signed(selected.alone.gap) }}</b
-          >。记者版只去掉这组，分差为 <b>{{ signed(selected.without.gap) }}</b
+          起点只补此人 <b>{{ signed(selected.alone.gap) }}</b
+          >。记者版只去掉此人 <b>{{ signed(selected.without.gap) }}</b
           >。
         </p>
         <div class="beads">
@@ -259,6 +260,19 @@ function inspect() {
   </section>
 </template>
 <style scoped>
+#restore-room .story-columns .story-items {
+  gap: 11px;
+}
+#restore-room .story-head {
+  margin-bottom: 17px;
+}
+#restore-room .story-head p {
+  text-wrap: pretty;
+}
+#restore-room .top-line {
+  margin-bottom: 12px;
+}
+
 .top-line {
   margin: 0 0 20px;
   border-bottom: 1px solid var(--muteline);

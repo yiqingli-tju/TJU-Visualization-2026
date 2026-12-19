@@ -45,7 +45,8 @@ const chart = computed(() => {
       ...d,
       start,
       end,
-      after: i === cols.length - 1,
+      below: d.b !== null && d.b < 0,
+      labelY: end === null ? 48 : d.b! < 0 ? Math.max(start ?? end, end) : Math.min(start ?? end, end),
       link: end !== null && i < cols.length - 1,
       top: start === null || end === null ? null : Math.min(start, end),
       height: start === null || end === null ? 0 : Math.abs(start - end),
@@ -57,7 +58,7 @@ const chart = computed(() => {
 <template>
   <div class="bridge" data-waterfall>
     <div class="story-line story-note">
-      <span>起止柱为分差，浮柱为每步变化</span>
+      <span>大字读分差，下方读变化量</span>
       <span class="bridge-legend"><b class="tourism">↑ 上升</b><b class="fishing">↓ 下降</b></span>
     </div>
     <div class="bars" :style="{ '--zero': chart.zero + '%' }">
@@ -97,18 +98,21 @@ const chart = computed(() => {
           <span v-else-if="bar.end !== null" class="incomplete"></span>
           <strong
             class="number"
-            :class="{ down: (bar.val ?? 0) < 0 }"
-            :style="{ top: bar.val === null ? '35%' : (bar.end ?? chart.zero) + '%' }"
-            >{{ bar.val === null ? '—' : signed(bar.val) }}</strong
+            :class="[classify(bar.b), { down: bar.below }]"
+            :style="{ top: bar.labelY + '%' }"
+            >{{ bar.b === null ? '不可比' : signed(bar.b) }}</strong
           >
           <span class="foot">
             <strong>{{ bar.label }}</strong>
             <small>{{ bar.anchor ? '' : '补 ' }}{{ bar.num }} 条</small>
-            <span :class="classify(bar.b)">{{ signed(bar.b) }}</span>
+            <span v-if="bar.anchor" class="base">{{ bar.name === 'journalist' ? '终点' : '起点' }}</span>
+            <span v-else :class="classify(bar.val)" :data-shift="bar.name">{{
+              bar.val === null ? '—' : signed(bar.val)
+            }}</span>
           </span>
         </component>
       </div>
-      <span class="total">分差</span>
+      <span class="total">变化</span>
     </div>
   </div>
 </template>
@@ -118,10 +122,10 @@ const chart = computed(() => {
   gap: 18px;
 }
 .bars {
-  margin: 10px 0 99px 31px;
+  margin: 12px 0 89px 31px;
   display: flex;
   position: relative;
-  height: clamp(218px, 29vh, 350px);
+  height: clamp(196px, 27vh, 320px);
   border-bottom: 1px solid var(--book-hair);
 }
 .zero {
@@ -200,7 +204,6 @@ button.bar:hover:before {
     600 clamp(18px, 1.7vw, 27px) / 1.3 Georgia,
     serif;
   white-space: nowrap;
-  background: var(--book-bg);
   padding: 0 3px;
 }
 .number.down {
@@ -220,6 +223,10 @@ button.bar:hover:before {
 }
 .foot span {
   font: 600 14px/1.7 var(--book-mono);
+}
+.foot span.base {
+  color: var(--book-muted);
+  font: 12px/1.7 system-ui;
 }
 .foot small {
   font-size: 12px;

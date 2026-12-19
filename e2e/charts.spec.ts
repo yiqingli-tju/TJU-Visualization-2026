@@ -1,0 +1,51 @@
+import { expect, test, type Page } from '@playwright/test'
+import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+const url = pathToFileURL(resolve('dist/index.html')).href
+const logs = new WeakMap<Page, string[]>()
+test.beforeEach(async ({ page: p }) => {
+  const errors: string[] = []
+  logs.set(p, errors)
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('request', (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url())
+  })
+  await p.goto(url)
+  await expect(p.locator('[data-waterfall]')).toBeVisible()
+})
+test.afterEach(async ({ page: p }) => expect(logs.get(p)).toEqual([]))
+const click = (p: Page, locator: string) => p.locator(locator).click()
+const exact = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+test('委员分差的两端与实际记录相连。可补回当前未收录的一人，且不改分母', async ({ page: p }) => {
+  await click(p, '[data-source=TROUT]')
+  await click(p, '[data-overview=members]')
+  await expect(p.locator('[data-person-line]')).toHaveCount(6)
+  await expect(p.locator('[data-rating]')).toHaveCount(105)
+  await expect(p.locator('[data-person-line="Carol Limpet"] .gap')).toHaveText('缺渔业')
+  await expect(p.locator('[data-person-line="Teddy Goldstein"] .gap')).toHaveText('−1.350')
+  await click(p, '[data-person-action="Simone Kat"]')
+  await expect(p.locator('[data-shift="Simone Kat"]')).toHaveText('+0.717')
+  await expect(p.locator('[data-step-difference]')).toContainText('+0.139')
+  await expect(p.locator('[data-order-range]')).toContainText('6 种可比顺序中有 6 种跨零')
+  await expect(p.locator('.record-controls')).toContainText('45 条')
+  await click(p, '[data-overview=coverage]')
+  await expect(p.locator('[data-score=TROUT]')).toContainText('−0.579')
+})
+test('查看全部补证次序、调整路径、切换样本与计权，三种图同一份记录', async ({ page: p }) => {
+  await click(p, '[data-restore=TROUT]')
+  await click(p, '[data-restore-chart=orders]')
+  await expect(p.locator('[data-order]')).toHaveCount(6)
+  await expect(p.locator('[data-order] .flip')).toHaveCount(6)
+  await click(p, '[data-order="Tante Titan|Carol Limpet|Simone Kat"]')
+  await expect(p.locator('[data-addition]').first()).toHaveAttribute('data-addition', 'Tante Titan')
+  await expect(p.locator('[data-shift="Simone Kat"]')).toHaveText('+0.464')
+  await click(p, '[data-addition="Simone Kat"]')
+  await click(p, '[data-bridge-weight=meeting]')
+  await expect(p.locator('[data-addition]').last()).toContainText('−0.029')
+  await click(p, '[data-restore-chart=curve]')
+  await expect(p.locator('[data-addition]').last()).toContainText('−0.029')
+  await expect(p.locator('.record-controls')).toContainText('45 条')
+  await click(p, '[data-restore=union]')
+  await click(p, '[data-restore-chart=orders]')
+  await expect(p.locator('[data-order]')).toHaveCount(1)
+})

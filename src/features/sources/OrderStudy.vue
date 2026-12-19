@@ -10,6 +10,36 @@ const span = computed(
     Math.max(0.01, ...props.audit.people.flatMap((p) => [Math.abs(p.min ?? 0), Math.abs(p.max ?? 0)])) * 1.04,
 )
 const x = (v: number) => 50 + (v / span.value) * 50
+const domain = computed(() => {
+  const values = props.audit.paths.flatMap((p) => p.additions.flatMap((d) => [d.before ?? 0, d.after ?? 0]))
+  return { high: Math.max(0, ...values), low: Math.min(0, ...values) }
+})
+const y = (g: number) =>
+  8 + (58 * (domain.value.high - g)) / Math.max(0.01, domain.value.high - domain.value.low)
+const ribbons = computed(() =>
+  props.audit.paths.map((p) => {
+    const nodes = [{ name: '起点', after: p.additions[0].before, flipped: false }, ...p.additions]
+    const points = nodes.map((d, j) => ({
+      ...d,
+      x: 22 + (186 * j) / (nodes.length - 1),
+      y: d.after === null ? null : y(d.after),
+    }))
+    const arcs = points.slice(1).flatMap((b, i) => {
+      const a = points[i]
+      if (a.y === null || b.y === null) return []
+      const half = (a.x + b.x) / 2
+      return [
+        {
+          id: b.name,
+          path:
+            'M' + a.x + ' ' + a.y + ' C' + half + ' ' + a.y + ' ' + half + ' ' + b.y + ' ' + b.x + ' ' + b.y,
+          flipped: b.flipped,
+        },
+      ]
+    })
+    return { ...p, points, arcs }
+  }),
+)
 </script>
 <template>
   <div class="orders">
@@ -52,21 +82,44 @@ const x = (v: number) => 50 + (v / span.value) * 50
       一行对应一人，每个点是一种顺序下的增量，横线覆盖最小至最大值。仅当全部顺序可比时计算平均。
     </p>
     <div class="story-line overview">
-      <b>按补回顺序看每一步</b><span class="story-note">点击一行回到瀑布图</span>
+      <b>分差在哪一步跨过零线？</b><span class="story-note">圈出发生反转的一步。点小图按此顺序重算</span>
     </div>
-    <button
-      class="sequence"
-      v-for="(p, i) of audit.paths"
-      :key="p.key"
-      :data-order="p.key"
-      :aria-pressed="p.key === order.join('|')"
-      @click="emit('use', p.names)"
-    >
-      <small>0{{ i + 1 }}</small>
-      <span v-for="s of p.additions" :key="s.name" :class="{ flip: s.flipped }"
-        >{{ shortName(s.name) }} <b :class="classify(s.after)">{{ signed(s.after) }}</b></span
+    <div class="multiples">
+      <button
+        v-for="p in ribbons"
+        :key="p.key"
+        class="sequence"
+        :data-order="p.key"
+        :aria-pressed="p.key === order.join('|')"
+        @click="emit('use', p.names)"
+        :aria-label="
+          p.points.map((d) => d.name + ' ' + signed(d.after) + (d.flipped ? ' 跨零' : '')).join('，')
+        "
       >
-    </button>
+        <svg viewBox="0 0 230 76" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" x2="230" :y1="y(0)" :y2="y(0)" stroke="var(--book-hair)" stroke-dasharray="3 3" />
+          <path
+            v-for="a in p.arcs"
+            :key="a.id"
+            :d="a.path"
+            fill="none"
+            :stroke="a.flipped ? 'var(--book-action)' : 'var(--book-muted)'"
+            :stroke-width="a.flipped ? 2.5 : 1"
+          />
+        </svg>
+        <span
+          v-for="d of p.points"
+          :key="d.name"
+          class="cap"
+          :style="{ left: d.x / 2.3 + '%' }"
+          :class="{ flip: d.flipped, chosen: d.name === selected }"
+        >
+          <i v-if="d.y !== null" :class="classify(d.after)" :style="{ top: d.y / 0.76 + '%' }"></i>
+          <strong>{{ shortName(d.name) }}</strong
+          ><small>{{ d.after === null ? '—' : signed(d.after) }}</small>
+        </span>
+      </button>
+    </div>
   </div>
 </template>
 <style scoped>
@@ -131,67 +184,102 @@ const x = (v: number) => 50 + (v / span.value) * 50
   margin-top: 19px;
   margin-bottom: 4px;
 }
+.multiples {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 17px 24px;
+  margin: 15px 0 7px;
+}
 .sequence {
+  position: relative;
+  height: 69px;
+  display: block;
+  margin-bottom: 49px;
+}
+.sequence svg {
   width: 100%;
-  gap: 8px;
-  display: flex;
-  border-top: 1px solid var(--muteline);
-  min-height: 37px;
-  padding: 3px 6px;
+  height: 100%;
+  overflow: visible;
 }
-.sequence:hover,
-.sequence[aria-pressed='true'] {
-  background: var(--ghost);
-  outline-offset: -1px;
+.sequence svg * {
+  vector-effect: non-scaling-stroke;
 }
-.sequence[aria-pressed='true'] {
-  box-shadow: inset 2px 0 var(--book-action);
+.sequence:before {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: -6px;
+  bottom: -49px;
+  border-top: 1px solid transparent;
 }
-.sequence span {
-  flex: 1;
+.sequence:hover:before,
+.sequence[aria-pressed='true']:before {
+  border-color: var(--book-action);
+  background: linear-gradient(var(--ghost), transparent);
+}
+.cap {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  bottom: 0;
   text-align: center;
+  white-space: nowrap;
 }
-.sequence b {
-  margin-left: 6px;
+.cap i {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
-.flip {
-  font-weight: 680;
+.cap.flip i {
+  outline: 1px solid var(--book-action);
+  outline-offset: 3px;
 }
-.flip:after {
-  content: '跨零';
-  margin-left: 6px;
+.cap strong {
+  display: block;
+  margin-top: 76px;
+  line-height: 17px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.cap small {
+  display: block;
+  font: 11px/1.4 var(--book-mono);
+}
+.cap.flip strong {
   color: var(--book-action);
-  font-size: 11px;
+  font-weight: 700;
+}
+.chosen strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 1240px) {
+  .multiples {
+    gap: 15px;
+  }
+  .cap small {
+    font-size: 10px;
+  }
+  .cap strong {
+    font-size: 11px;
+  }
 }
 @media (max-width: 1080px) {
-  .sequence {
-    font-size: 12px;
-  }
-  .sequence b {
-    font-size: 11px;
+  .multiples {
+    grid-template-columns: repeat(2, 1fr);
   }
   .axis,
   .effect {
     grid-template-columns: 58px 1fr 66px 68px;
     gap: 8px;
   }
-  .flip:after {
-    content: '*';
-  }
 }
-@media (max-width: 570px) {
-  .sequence b {
-    display: block;
-    margin: 4px 0 0;
-  }
-  .sequence span {
-    position: relative;
-  }
-  .flip:after {
-    position: absolute;
-    right: 0;
-    top: 0;
-  }
+@media (max-width: 550px) {
   .axis div > span:not(:nth-child(2)) {
     display: none;
   }
@@ -200,6 +288,16 @@ const x = (v: number) => 50 + (v / span.value) * 50
   }
   .effect > span {
     font-size: 11px;
+  }
+  .multiples {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .cap strong {
+    font-size: 13px;
+  }
+  .cap small {
+    font-size: 12px;
   }
 }
 </style>

@@ -259,7 +259,7 @@ const selectionLabel = computed(() => {
           <Highlighter />{{ selectionLabel }}<X />
         </button>
       </div>
-      <SourceComparison @trace="openTrace" />
+      <SourceComparison @trace="openTrace" @restore="jump('restore-room')" />
       <RestoreSteps @trace="openTrace" @rules="jump('rules-room')" />
       <RulePlot @trace="openTrace" />
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
