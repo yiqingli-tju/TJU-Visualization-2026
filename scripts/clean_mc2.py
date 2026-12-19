@@ -2,8 +2,7 @@
 
 读取官方数据包中的三份知识图谱（记者版 journalist、TROUT、FILAH）和地图，
 以记者版为主表输出若干张平表，每条记录标明是否出现在 TROUT / FILAH 中。
-清洗只修正格式和明显的录入错误，不替分析者选定统计口径：
-行业的不同归类方式都以标记列保留，供系统切换。
+保留原始时间和行业标签，分别标记日期推断、行程重叠与同刻到访。
 
 用法（在仓库根目录）：
     python scripts/clean_mc2.py
@@ -18,6 +17,7 @@ import math
 import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from itertools import groupby
 from pathlib import Path
 from statistics import mean
 
@@ -101,6 +101,57 @@ def load(zip_path):
             graphs[name] = json.loads(z.read("MC2_release/" + member))
         geo = json.loads(z.read("MC2_release/oceanus_map.geojson"))
     return graphs, geo
+
+
+def mark_overlaps(trips):
+    """按人汇总半开区间 [start, end)，标记有正时长交集的两侧行程。"""
+    grouped = defaultdict(list)
+    for trip in trips:
+        trip["overlaps"] = False
+        grouped[trip["person_id"]].append(trip)
+
+    coverage = {}
+    pairs = 0
+    for person, rows in grouped.items():
+        active = []
+        covered_until = None
+        elapsed = timedelta()
+        for trip in sorted(rows, key=lambda r: r["start"]):
+            start = datetime.fromisoformat(trip["start"])
+            end = datetime.fromisoformat(trip["end"])
+            if end == start:
+                continue
+            active = [(stop, other) for stop, other in active if stop > start]
+            pairs += len(active)
+            for _, other in active:
+                trip["overlaps"] = other["overlaps"] = True
+            active.append((end, trip))
+
+            # 与已覆盖部分相交时只增加尾部。完全包含的区间贡献 0。
+            uncovered = max(start, covered_until) if covered_until else start
+            if end > uncovered:
+                elapsed += end - uncovered
+                covered_until = end
+        coverage[person] = elapsed // timedelta(minutes=1)
+    return pairs, coverage
+
+
+def order_visits(rows):
+    """输入单次行程的可见到访。稳定排序，同刻只在组首记录一次间隔。"""
+    rows.sort(key=lambda r: r["time"])
+    prev_first = None
+    seq = 0
+    for time, group in groupby(rows, key=lambda r: r["time"]):
+        same_time = list(group)
+        if prev_first is not None:
+            delta = datetime.fromisoformat(time) - datetime.fromisoformat(prev_first["time"])
+            prev_first["minutes_to_next"] = delta // timedelta(minutes=1)
+        for offset, r in enumerate(same_time):
+            seq += 1
+            r.update(seq=seq, time_group_id=f"{r['trip_id']}|{time}",
+                     time_group_first=offset == 0, tied_time=len(same_time) > 1,
+                     minutes_to_next=None)
+        prev_first = same_time[0]
 
 
 # ---------------------------------------------------------------- 主流程
@@ -304,7 +355,14 @@ def clean(zip_path, out_dir):
     meetings = []
     for i, n in nodes.items():
         if n["type"] == "meeting":
-            meetings.append(dict(meeting_id=i, meeting_no=int(i.split("_")[1]), label=n.get("label"),
+            number = int(i.split("_")[1])
+            raw_date = n.get("date")
+            meeting_date = None
+            if raw_date and raw_date != f"Meeting {number}":
+                # 07-17-40 明确了月日在前后的顺序。世纪按同一数据包的 2040 年推定。
+                meeting_date = datetime.strptime(raw_date, "%m-%d-%y").date().isoformat()
+            meetings.append(dict(meeting_id=i, meeting_no=number, label=n.get("label"),
+                                 date_raw=raw_date, date=meeting_date,
                                  **{f"in_{s}": v for s, v in node_in(i).items()}))
     meetings.sort(key=lambda r: r["meeting_no"])
     meeting_no = {m["meeting_id"]: m["meeting_no"] for m in meetings}
@@ -349,10 +407,14 @@ def clean(zip_path, out_dir):
              [f"状态改写 {status_fixed} 处", f"计划类型改写 {plan_type_fixed} 处",
               f"每个讨论和计划都恰好属于 1 次会议、1 个议题（{len(items) - sum(r['stub'] for r in items)} 个已核对；"
               f"{sum(r['stub'] for r in items)} 个只有 id 的计划无法核对）"])
-    rep.step("会议没有日期",
-             "会议节点的 date 字段只是 \"Meeting 1\" 这样的序号，没有真实日期。",
-             "不编造日期，只保留会议序号 meeting_no（1–16）。会议与行程无法直接按时间对齐。",
-             [f"会议 {len(meetings)} 次"])
+    dated = [m for m in meetings if m["date"]]
+    rep.step("会议日期",
+             f"{len(meetings)} 场会议中，{len(meetings) - len(dated)} 场的日期字段只写了会议序号。",
+             "date_raw 保留原文。月-日-年格式中的 40 按 2040 年解释，只有序号时 date 留空。"
+             "同日到访不能证明出席，不据此推算其他会议日期。",
+             [f"第 {m['meeting_no']} 场：`{m['date_raw']}` → `{m['date']}`，"
+              f"关联讨论或计划 {sum(it['meeting_no'] == m['meeting_no'] for it in items)} 项"
+              for m in dated])
 
     # 7. 议题与表态 -------------------------------------------------------
     members = {i for i, n in nodes.items() if n["type"] == "entity.person" and n.get("role")}
@@ -445,62 +507,65 @@ def clean(zip_path, out_dir):
     # 8. 行程与到访 -------------------------------------------------------
     trip_person = defaultdict(list)
     trip_visits = defaultdict(list)
-    for idx, e in enumerate(links):
+    for e in links:
         if e["role"] == "traveler":
             trip_person[e["source"]].append(e["target"])
         elif e["role"] == "visit":
-            trip_visits[e["source"]].append((idx, e))
+            trip_visits[e["source"]].append(e)
 
     def fix_year(s):
         return ("2040" + s[4:], True) if s.startswith("0040") else (s, False)
 
     trips, visits = [], []
-    years = Counter()
-    overnight = zero_len = 0
-    ties_total = 0
-    out_before = 0
+    raw_dates = defaultdict(list)
+    matching_clocks = matching_starts = 0
+    minute = timedelta(minutes=1)
     for i, n in nodes.items():
         if n["type"] != "trip":
             continue
         ps = trip_person.get(i, [])
         if len(ps) != 1:
             raise ValueError(f"{i} 对应 {len(ps)} 名出行人")
-        years[n["date"][:4]] += 1
+        raw_dates[n["date"][:4]].append(n["date"])
         date, yfix = fix_year(n["date"])
         if not date.startswith("2040"):
             raise ValueError(f"{i} 的年份无法识别：{n['date']}")
-        start = datetime.strptime(f"{date} {n['start']}", "%Y-%m-%d %H:%M:%S")
-        end = datetime.strptime(f"{date} {n['end']}", "%Y-%m-%d %H:%M:%S")
-        end_unfixed = end
-        is_overnight = end < start
-        is_zero = end == start
-        if is_overnight:
-            end += timedelta(days=1)
-            overnight += 1
-        zero_len += is_zero
+        start = datetime.fromisoformat(f"{date} {n['start']}")
+        end_clock = datetime.strptime(n["end"], "%H:%M:%S").time()
         vs = []
-        for idx, e in trip_visits.get(i, []):
+        for e in trip_visits[i]:
             t, vfix = fix_year(e["time"])
-            vs.append((datetime.strptime(t, "%Y-%m-%d %H:%M:%S"), idx, e, vfix))
-        vs.sort(key=lambda v: (v[0], v[1]))
-        tcount = Counter(v[0] for v in vs)
-        ties_total += sum(c for c in tcount.values() if c > 1)
-        out_before += sum(1 for v in vs if not (start <= v[0] <= end_unfixed))
-        for seq, (t, idx, e, vfix) in enumerate(vs, 1):
-            nxt = next((v[0] for v in vs[seq:] if v[0] > t), None)
-            visits.append(dict(
-                visit_id=f"{i}|{e['target']}|{e['key']}", trip_id=i, person_id=ps[0], seq=seq,
-                place_id=e["target"], time=t.strftime("%Y-%m-%d %H:%M:%S"), time_raw=e["time"],
-                minutes_to_next=None if nxt is None else int((nxt - t).total_seconds() // 60),
-                tied_time=tcount[t] > 1, outside_trip=not (start <= t <= end), year_fixed=vfix,
+            vs.append(dict(
+                visit_id=f"{i}|{e['target']}|{e['key']}", trip_id=i, person_id=ps[0],
+                place_id=e["target"], time=t, time_raw=e["time"], year_fixed=vfix,
                 **{f"in_{s}": v for s, v in edge_in(e).items()},
             ))
+        if not vs:
+            raise ValueError(f"{i} 在记者版无到访记录，无法推断结束日期")
+        order_visits(vs)
+        first = datetime.fromisoformat(vs[0]["time"])
+        last = datetime.fromisoformat(vs[-1]["time"])
+        # 节点只给结束钟点。保留该钟点独立核对，不能直接把末次到访当作结束时间。
+        matching_clocks += last.time() == end_clock
+        matching_starts += start == first
+        end = datetime.combine(last.date(), end_clock)
+        if end < start:
+            raise ValueError(f"{i} 推断的结束时间早于开始时间")
+        for v in vs:
+            v["outside_trip"] = not (start <= datetime.fromisoformat(v["time"]) <= end)
+        visits.extend(vs)
+        sources = node_in(i)
+        visible_counts = {
+            f"n_visits_{s}": sum(v[f"in_{s}"] for v in vs) if present else None
+            for s, present in sources.items()
+        }
         trips.append(dict(
             trip_id=i, person_id=ps[0], date=date, date_raw=n["date"], weekday=start.strftime("%a"),
-            start=start.strftime("%Y-%m-%d %H:%M:%S"), end=end.strftime("%Y-%m-%d %H:%M:%S"),
-            start_raw=n["start"], end_raw=n["end"], duration_min=int((end - start).total_seconds() // 60),
-            n_visits=len(vs), year_fixed=yfix, overnight=is_overnight, zero_length=is_zero,
-            **{f"in_{s}": v for s, v in node_in(i).items()},
+            start=str(start), end=str(end), start_raw=n["start"], end_raw=n["end"],
+            end_inferred=str(end), end_rule="last_visit_date+end_raw",
+            duration_min=(end - start) // minute, observed_span_min=(last - first) // minute,
+            n_visits=len(vs), year_fixed=yfix, overnight=end.date() > start.date(), zero_length=end == start,
+            **visible_counts, **{f"in_{s}": v for s, v in sources.items()},
         ))
     place_of = {p["place_id"]: p for p in places}
     for v in visits:
@@ -510,27 +575,57 @@ def clean(zip_path, out_dir):
         v["zone"] = p["zone"]
     trips.sort(key=lambda r: int(r["trip_id"].split("_")[1]))
     visits.sort(key=lambda r: (int(r["trip_id"].split("_")[1]), r["seq"]))
+    overlap_pairs, coverage = mark_overlaps(trips)
 
     fixed_trips = [t for t in trips if t["year_fixed"]]
     rep.step("行程年份",
-             f"行程日期的年份：{dict(years)}。0040 年的行程和 2040 年的落在同一段月日（4 月初到 8 月初），"
-             "是同一批数据，年份写错。",
-             "年份 0040 改为 2040，行程和它的到访时间一起改，并标记 year_fixed=1；原值保留在 date_raw、time_raw。",
+             "行程年份有两种写法，月日范围重叠。统一年份属于分析假设。",
+             "为便于比较，将 0040 按 2040 年处理，并标记 year_fixed=1。原值保留在 date_raw、time_raw。",
+             [f"原始年份 {year} 共 {len(ds)} 次，日期从 {min(ds)} 到 {max(ds)}"
+              for year, ds in sorted(raw_dates.items())] +
              [f"改写行程 {len(fixed_trips)} 次、到访 {sum(v['year_fixed'] for v in visits)} 次",
               "改写后这批行程的星期分布：" + "、".join(f"{k} {c}" for k, c in Counter(t['weekday'] for t in fixed_trips).most_common()),
               "提示：集中在周二，可能与会议日有关，留待分析验证"])
     out_after = sum(v["outside_trip"] for v in visits)
+    overnight = sum(t["overnight"] for t in trips)
+    zero_len = sum(t["zero_length"] for t in trips)
+    extra = [t for t in trips if t["overnight"] and t["end_raw"] >= t["start_raw"]]
+    extra_lengths = Counter(t["duration_min"] for t in extra)
     rep.step("跨夜与零时长行程",
-             f"{overnight + zero_len} 次行程的结束时间不晚于开始时间。",
-             "结束早于开始的视为跨夜，结束时间顺延一天（overnight=1）；起止相同的标记 zero_length=1，不改。"
-             "之后重新检查每次到访是否落在行程起止之内，不在的标记 outside_trip=1，不删除。",
-             [f"跨夜 {overnight} 次，零时长 {zero_len} 次",
-              f"到访时间超出行程起止：修正前 {out_before} 次，修正后 {out_after} 次"])
-    rep.step("到访顺序",
-             "同一行程内的到访在文件中不按时间排列（如 trip_0 是倒序），且不少到访时间相同。",
-             "按时间排序，时间相同时保留文件中的先后，生成 seq；相同时间的标记 tied_time=1；"
-             "minutes_to_next 记录到下一个更晚到访的分钟数，供估算停留时间。",
-             [f"到访 {len(visits)} 次，其中时间与同行程其他到访相同的 {ties_total} 次"])
+             "行程节点只提供开始日期及起止钟点。只比较钟点会漏掉跨日后结束钟点仍然较晚或相同的行程。",
+             "保留 start_raw、end_raw。用记者版末次到访日期和原结束钟点构造 end_inferred，"
+             "end_rule 记录该规则，end 同步使用推断结果。duration_min 从开始到推断结束，"
+             "observed_span_min 从首次到末次到访。分钟数均向下取整。",
+             [f"原始结束钟点与末次到访钟点相符 {matching_clocks}/{len(trips)}，区间外到访 {out_after} 条",
+              f"跨夜 {overnight} 次，零时长 {zero_len} 次。只比较钟点会漏掉 {len(extra)} 次跨夜行程"
+              f"（{'、'.join(sorted({t['person_id'] for t in extra}))}），"
+              + "、".join(f"推断 {mins / 60:g} 小时 {count} 次" for mins, count in sorted(extra_lengths.items())),
+              f"首次到访时间与记录开始时间一致 {matching_starts} 次，晚于开始时间 {len(trips) - matching_starts} 次",
+              "原包 `MC2 Data Description.docx` 说明出行记录仅部分可见。即便推断区间为 29 小时，"
+              "也不能据此认定全程都在执行公务。"])
+    total_gap = sum(v["minutes_to_next"] or 0 for v in visits)
+    rep.step("同刻到访与间隔",
+             "同一行程内可能有多条时间相同的地点记录，逐行填入间隔会重复计时。",
+             "按时间排序，时间相同保留文件顺序。按 trip_id 和 time 生成 time_group_id，"
+             "同刻多条标记 tied_time。仅组首 time_group_first 填写到下一不同时间点的 minutes_to_next，"
+             "其余行和末组留空。间隔可能含路程，不能作为某一地点的停留时长。",
+             [f"{len(visits)} 条到访，{sum(v['tied_time'] for v in visits)} 条与其他记录同刻，"
+              f"共有 {sum(v['time_group_first'] for v in visits)} 个时间组",
+              f"按组计入的间隔合计 {total_gap} 整分钟"])
+    rep.step("同一委员的行程重叠",
+             "不同的行程可能同时覆盖同一个人的同一段时间，直接相加会重复计时。",
+             "在统一年份后，按人对推断区间取并集。交集时长大于零才标记双方 overlaps=1，"
+             "排除零时长和仅端点相接的情况。以下为记者版按人去重的区间覆盖分钟数。",
+             [f"重叠 {overlap_pairs} 对，涉及 {sum(t['overlaps'] for t in trips)} 次行程",
+              f"逐行程时长相加为 {sum(t['duration_min'] for t in trips)} 分钟，按人合并后共 {sum(coverage.values())} 分钟"] +
+             [f"{p}　{mins} 分钟" for p, mins in sorted(coverage.items())])
+    rep.step("按来源比较",
+             "节点收录情况和参与记录、到访记录的收录情况可能不同。",
+             "n_visits、到访顺序及时间分组基于记者版。n_visits_TROUT、n_visits_FILAH 分别统计各方可见到访，"
+             "行程未收录时留空，已收录但无可见地点时为 0。单方分析须先筛 visits，再重排并计算间隔。"
+             "topics.stances_* 包含记者版全部参与者。分析委员时，先筛 stances 中的 member 和对应来源，再按议题汇总。",
+             [f"{s} 收录 {sum(t['in_'+s] for t in trips)} 次行程，对应 {sum(v['in_'+s] for v in visits)} 条到访，"
+              f"{sum(t['n_visits_'+s] == 0 for t in trips)} 次行程无可见地点" for s in SOURCES])
 
     # 9. 一致性检查：用清洗后的表复算已知数字 ------------------------------
     def gap(rows):
@@ -538,23 +633,31 @@ def clean(zip_path, out_dir):
         f = [r["sentiment"] for r in rows if r["sector"] == "fishing" and r["sentiment"] is not None]
         return mean(t) - mean(f)
 
-    roster = {s: {r["participant"] for r in ms if r[f"in_{s}"]} for s in SOURCES}
     checks = [
         ("记者版委员表态条数", len(ms), 174),
         ("旅游 / 渔业 / 混合 / 无标签", tuple(Counter(r["sector"] for r in ms)[k] for k in ("tourism", "fishing", "mixed", "unlabelled")), (64, 41, 13, 56)),
         ("TROUT 收录的委员表态", sum(r["in_TROUT"] for r in ms), 54),
         ("FILAH 收录的委员表态", sum(r["in_FILAH"] for r in ms), 78),
-        ("TROUT 分差（逐条记录）", round(gap([r for r in ms if r["participant"] in roster["TROUT"]]), 3), -0.579),
-        ("FILAH 分差（逐条记录）", round(gap([r for r in ms if r["participant"] in roster["FILAH"]]), 3), 0.776),
+        ("TROUT 分差（逐条记录）", round(gap([r for r in ms if r["in_TROUT"]]), 3), -0.579),
+        ("FILAH 分差（逐条记录）", round(gap([r for r in ms if r["in_FILAH"]]), 3), 0.776),
         ("记者版六人分差（逐条记录）", round(gap(ms), 3), 0.142),
         ("行程总数", len(trips), 342),
         ("FILAH 行程数", sum(t["in_FILAH"] for t in trips), 189),
         ("FILAH 中的到访", sum(v["in_FILAH"] for v in visits), 165),
+        ("FILAH 收录但无可见到访的行程", sum(t["n_visits_FILAH"] == 0 for t in trips), 60),
+        ("结束钟点与末次到访钟点相符", matching_clocks, len(trips)),
+        ("超出行程起止的到访", out_after, 0),
+        ("有日期的会议", len(dated), 2),
+        ("跨夜行程", overnight, 27),
+        ("零时长行程", zero_len, 18),
+        ("同一委员的行程重叠对数", overlap_pairs, 36),
+        ("按人合并后区间覆盖合计（分钟）", sum(coverage.values()), 143558),
+        ("分组后间隔合计（整分钟）", total_gap, 110134),
     ]
     bad = [c for c in checks if c[1] != c[2]]
     if bad:
         raise ValueError(f"一致性检查未通过：{bad}")
-    check_rows = [f"{name}：{got}（与 verify.py 及前期核对一致）" for name, got, _ in checks]
+    check_rows = [f"{name}　{got}" for name, got, _ in checks]
 
     # 10. 写出 -------------------------------------------------------------
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -562,7 +665,7 @@ def clean(zip_path, out_dir):
     tables = {
         "members": (people_rows, ["person_id", "role"] + src_cols),
         "organizations": (org_rows, ["org_id", "type_inferred"] + src_cols),
-        "meetings": (meetings, ["meeting_id", "meeting_no", "label"] + src_cols),
+        "meetings": (meetings, ["meeting_id", "meeting_no", "label", "date_raw", "date"] + src_cols),
         "topics": (topics, ["topic_id", "title", "stances_tourism", "stances_fishing", "stances_mixed", "stances_unlabelled"] + src_cols),
         "items": (items, ["item_id", "kind", "meeting_no", "topic_id", "plan_type", "plan_type_raw", "title", "stub"] + src_cols),
         "item_links": (item_links, ["discussion_id", "plan_id", "status", "status_raw", "plan_is_stub"] + src_cols),
@@ -573,9 +676,10 @@ def clean(zip_path, out_dir):
         "places": (places, ["place_id", "name", "name_source", "zone", "zone_detail", "lon", "lat", "lat_raw", "lon_raw",
                             "island", "nearest_city", "nearest_city_km", "type_inferred", "coords_missing"] + src_cols),
         "trips": (trips, ["trip_id", "person_id", "date", "date_raw", "weekday", "start", "end", "start_raw", "end_raw",
-                          "duration_min", "n_visits", "year_fixed", "overnight", "zero_length"] + src_cols),
+                          "end_inferred", "end_rule", "duration_min", "observed_span_min", "n_visits",
+                          "n_visits_TROUT", "n_visits_FILAH", "year_fixed", "overnight", "zero_length", "overlaps"] + src_cols),
         "visits": (visits, ["visit_id", "trip_id", "person_id", "seq", "place_id", "zone", "time", "time_raw",
-                            "minutes_to_next", "tied_time", "outside_trip", "year_fixed"] + src_cols),
+                            "time_group_id", "time_group_first", "minutes_to_next", "tied_time", "outside_trip", "year_fixed"] + src_cols),
     }
     bundle = {}
     for name, (rows, cols) in tables.items():
@@ -591,9 +695,9 @@ def clean(zip_path, out_dir):
 def write_report(path, rep, tables, check_rows, zip_path):
     lines = ["# VAST 2025 MC2 数据清洗报告", "",
              "本文件由 `scripts/clean_mc2.py` 自动生成，数字均为运行时计算，请勿手改。",
-             f"输入：`{zip_path.name}`（主办方原始数据包）。重新生成：在仓库根目录运行 `python scripts/clean_mc2.py`。", "",
-             "清洗原则：以记者版为主表，只修正格式和明显的录入错误；原始值保留在 `*_raw` 列；"
-             "有争议的归类以标记列保留，不在清洗阶段替分析者选定统计口径。", ""]
+             f"输入文件为 `{zip_path.name}`（主办方原始数据包）。在仓库根目录运行 `python3 scripts/clean_mc2.py` 可重新生成。", "",
+             "以记者版为主表，在 `*_raw` 列保留原始时间。年份统一和结束日期补全属于推断，"
+             "有争议的行业归类另加标记，供分析时切换。", ""]
     for n, (title, problem, rule, rows) in enumerate(rep.steps, 1):
         lines += [f"## {n}. {title}", "", f"**问题**　{problem}", "", f"**处理**　{rule}", ""]
         lines += [f"- {r}" for r in rows] + [""]
@@ -606,15 +710,15 @@ def write_report(path, rep, tables, check_rows, zip_path):
     desc = {
         "members": "6 名委员及职务",
         "organizations": "参与表态的组织",
-        "meetings": "16 次会议（只有序号）",
-        "topics": "15 个议题及各行业的表态条数",
+        "meetings": "会议序号、原始日期字段及可解析的日期",
+        "topics": "议题及记者版全部参与者的分行业表态条数",
         "items": "讨论与计划，各属哪次会议、哪个议题",
         "item_links": "讨论 → 计划，附计划状态",
         "item_places": "计划或讨论涉及的地点（travel / refers_to）",
         "stances": "表态：参与者、情感值、理由、行业标签、口径标记",
         "places": "地点：修正后坐标、显示名、功能区、所在区域",
-        "trips": "行程：出行人、修正后起止时间、时长、异常标记",
-        "visits": "到访：行程内顺序、时间、功能区、到下一站的分钟数",
+        "trips": "出行人、推断起止区间、首末观测跨度、重叠标记及各来源到访数",
+        "visits": "到访顺序、时间、功能区、同刻组和到下一时间点的间隔",
     }
     for name, (rows, _) in tables.items():
         lines.append(f"| `{name}.csv` | {len(rows)} | {desc[name]} |")

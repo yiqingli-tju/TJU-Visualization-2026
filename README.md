@@ -12,16 +12,19 @@
 
 ## 数据清洗（2025 MC2）
 
-在仓库根目录运行下面的命令，从 [官方数据包](data/MC2_release.zip) 生成清洗后的数据。脚本只用 Python 标准库（3.8 及以上），不需要解压或联网。
+在仓库根目录运行以下命令。脚本从[官方数据包](data/MC2_release.zip)直接读取数据，只用 Python 3.8 及以上的标准库，无需解压或联网。
 
 ```sh
-python scripts/clean_mc2.py
+python3 scripts/clean_mc2.py
+python3 -m unittest discover -s tests -v
 ```
 
-- 输出在 `data/clean/`：11 张 CSV 平表，以及供前端直接读取的打包文件 `mc2_clean.json`。
-- 以记者版为主表，每条记录带 `in_TROUT`、`in_FILAH` 两个来源标记。
-- [清洗报告](data/clean/清洗报告.md) 由脚本自动生成，逐步列出问题、处理规则和影响条数，可直接用于报告第 2 节。
-- 清洗只修正格式和录入错误（ID 类型、经纬度写反、年份 0040、跨夜行程等）。住房议题、海鲜节等有争议的行业归类以标记列保留，由系统的口径开关决定。
+第一条命令生成 11 张 CSV、前端可读的 [mc2_clean.json](data/clean/mc2_clean.json) 和[清洗报告](data/clean/清洗报告.md)。第二条命令在临时目录重新生成数据，用原包独立复核。
+
+- **来源**　以记者版为主表。`in_TROUT`、`in_FILAH` 仅说明当前这条节点或关系是否被收录。分析委员表态时按 `stances` 的来源和 `participant_type=member` 筛选，再按议题汇总。`topics.stances_*` 是记者版所有参与者的计数。住房和海鲜节保留原始行业标签与单独标记。
+- **日期**　`date_raw` 保留原文。行程年份 0040 按 2040 暂作统一，标记为 `year_fixed`。只有第 13、15 场会议可解析日期，其余会议的 `date` 留空。
+- **行程**　`end_inferred`（兼容列 `end`）取记者版末次到访日期和原结束钟点。`duration_min` 表示从记录起点到推断终点的时长，`observed_span_min` 表示首末观测跨度。按人统计覆盖时间时合并重叠区间，不把推断区间当作全程公务时间。
+- **到访**　`n_visits` 来自记者版。`n_visits_TROUT`、`n_visits_FILAH` 中，空值表示该方未收录行程，0 表示已收录但无可见地点。记者版同一行程的同刻到访共享 `time_group_id`，仅组首填写距下一时间点的 `minutes_to_next`，其中可能含路程。切换来源后须先筛选到访，再重算顺序、同刻组和间隔。
 
 ## 课程资料
 

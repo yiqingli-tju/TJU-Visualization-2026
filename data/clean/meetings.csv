@@ -1,17 +1,17 @@
-meeting_id,meeting_no,label,in_TROUT,in_FILAH
-Meeting_1,1,Meeting 1,1,1
-Meeting_2,2,Meeting 2,1,1
-Meeting_3,3,Meeting 3,1,1
-Meeting_4,4,Meeting 4,1,1
-Meeting_5,5,Meeting 5,1,1
-Meeting_6,6,Meeting 6,1,1
-Meeting_7,7,Meeting 7,1,1
-Meeting_8,8,Meeting 8,1,1
-Meeting_9,9,Meeting 9,1,1
-Meeting_10,10,Meeting 10,1,1
-Meeting_11,11,Meeting 11,1,1
-Meeting_12,12,Meeting 12,1,1
-Meeting_13,13,07-03-40,0,0
-Meeting_14,14,Meeting 14,0,0
-Meeting_15,15,07-17-40,0,0
-Meeting_16,16,Meeting 16,1,0
+meeting_id,meeting_no,label,date_raw,date,in_TROUT,in_FILAH
+Meeting_1,1,Meeting 1,Meeting 1,,1,1
+Meeting_2,2,Meeting 2,Meeting 2,,1,1
+Meeting_3,3,Meeting 3,Meeting 3,,1,1
+Meeting_4,4,Meeting 4,Meeting 4,,1,1
+Meeting_5,5,Meeting 5,Meeting 5,,1,1
+Meeting_6,6,Meeting 6,Meeting 6,,1,1
+Meeting_7,7,Meeting 7,Meeting 7,,1,1
+Meeting_8,8,Meeting 8,Meeting 8,,1,1
+Meeting_9,9,Meeting 9,Meeting 9,,1,1
+Meeting_10,10,Meeting 10,Meeting 10,,1,1
+Meeting_11,11,Meeting 11,Meeting 11,,1,1
+Meeting_12,12,Meeting 12,Meeting 12,,1,1
+Meeting_13,13,07-03-40,07-03-40,2040-07-03,0,0
+Meeting_14,14,Meeting 14,Meeting 14,,0,0
+Meeting_15,15,07-17-40,07-17-40,2040-07-17,0,0
+Meeting_16,16,Meeting 16,Meeting 16,,1,0
