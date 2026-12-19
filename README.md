@@ -1,34 +1,42 @@
 # 可视语言与信息可视化 · 第 4 组
 
-天津大学 2026 年课程综合项目。本仓库供组内协作，目前处于选题和原型验证阶段。
+天津大学课程综合项目已选定 **第 8 题「VAST Challenge 可视分析」**。具体年份、Mini-Challenge 和自拟问题待小组讨论确定。
 
-## 先看小样
+## 课程资料
 
-从 GitHub 的 **Code → Download ZIP** 下载并解压，或用 Git 克隆。双击 [demo/index.html](demo/index.html) 即可离线运行，无需安装依赖。
+- [课程题库与评分标准](课程选题/题库.md) 包含各题通用要求、第 8 题说明和评分细则。
+- [历年 VAST Challenge 赛题汇总（Excel）](课程选题/VAST_Challenge赛题汇总（全）.xlsx) 收录赛题背景、问题、数据类型与来源。
+- [综合项目报告模板（Word）](综合项目报告模板.docx) 用于撰写最终报告。
+- [课程资料目录](课程选题/) 包含教师提供的参考论文、视频和数据表。
 
-当前候选方向是第 8 题 [VAST Challenge 2025 MC2](https://vast-challenge.github.io/2025/MC2.html)。在同一套模拟会议记录里，旅游方与渔业方各收录三位委员的表态。切换两份材料，点击任意一列选择另外三位委员，再切换统计方式，比较结论对名单和计权方式的敏感程度。
+## 第 8 题 · 官方赛题索引
 
-## 项目资料
+按课程题库要求，从 **2019 年及以后** 的 VAST Challenge 中任选一个 Mini-Challenge。下表按年份排列，点击题目可查看主办方的任务说明和数据入口。2022 年的三个子题共用一个页面。
 
-| 文件 | 内容 |
+| 年份 | 官方题目 |
 | --- | --- |
-| [课程题库](课程选题/题库.md) | 八道题、统一要求及评分标准 |
-| [选题情况汇总](课程选题/选题情况汇总.md) | 组内讨论使用的匿名统计 |
-| [选题建议](选题建议-第8题-VAST2025-MC2.md) | 问题设计、数据预查、视图联动和答辩构想 |
-| [课程资料目录](课程选题/) | VAST 历届赛题、VisPubs 表、论文和参考视频 |
-| [综合项目报告模板](综合项目报告模板.docx) | 课程提供的 Word 模板 |
-| [MC2 数据包](data/MC2_release.zip) | [主办方原始发布](https://github.com/vast-challenge/2025-data)，内含三份知识图谱、地图和字段说明 |
+| 2019 | [MC1 地震灾情众包](https://vast-challenge.github.io/2019/MC1.html) · [MC2 辐射监测](https://vast-challenge.github.io/2019/MC2.html) · [MC3 灾后社交媒体](https://vast-challenge.github.io/2019/MC3.html) |
+| 2020 | [MC1 图结构匹配](https://vast-challenge.github.io/2020/MC1.html) · [MC2 图像目标识别](https://vast-challenge.github.io/2020/MC2.html) · [MC3 应急团队组建设计](https://vast-challenge.github.io/2020/MC3.html) |
+| 2021 | [MC1 人物与组织关系](https://vast-challenge.github.io/2021/MC1.html) · [MC2 车辆轨迹与消费记录](https://vast-challenge.github.io/2021/MC2.html) · [MC3 社交媒体与紧急呼叫](https://vast-challenge.github.io/2021/MC3.html) |
+| 2022 | [第 1 题 人口与社会关系 · 第 2 题 日常活动 · 第 3 题 经济状况](https://vast-challenge.github.io/2022/description.html) |
+| 2023 | [MC1 新闻与实体关系](https://vast-challenge.github.io/2023/MC1.html) · [MC2 海运贸易记录](https://vast-challenge.github.io/2023/MC2.html) · [MC3 企业结构异常](https://vast-challenge.github.io/2023/MC3.html) |
+| 2024 | [MC1 新闻与知识图谱偏差](https://vast-challenge.github.io/2024/MC1.html) · [MC2 船舶活动与货运记录](https://vast-challenge.github.io/2024/MC2.html) · [MC3 企业网络演变](https://vast-challenge.github.io/2024/MC3.html) |
+| 2025 | [MC1 音乐影响力](https://vast-challenge.github.io/2025/MC1.html) · [MC2 委员会活动与行业争议](https://vast-challenge.github.io/2025/MC2.html) · [MC3 船舶无线电通信](https://vast-challenge.github.io/2025/MC3.html) |
+| 2026 | [MC1 租户数据与企业并购事件](https://vast-challenge.github.io/2026/MC1.html) · [MC2 多智能体系统异常发帖](https://vast-challenge.github.io/2026/MC2.html) |
 
-原题库中有本机盘符路径。其他电脑可直接在上表对应目录按文件名查找。班级报名原表仅保留在本机，已加入 Git 忽略规则。
+## 课程要求
 
-## 后续验证
+- **问题与数据**　逐条回答所选子题的至少 3 个官方问题，另提至少 1 个自拟问题。完成至少一步实质性数据处理，在报告中说明方法和来源。
+- **可视化与交互**　覆盖树与网络、文本、地理时空、多维与时序中的至少两类。至少 3 个视图通过共享数据状态联动，说明图形、视觉编码与分析任务的关系。
+- **发现与证据**　给出至少 3 条通过交互得到的非显而易见的发现，逐条附操作路径、推理过程和证据截图。如有官方答案或获奖作品，说明发现的异同。
+- **评分**　多视图联动是及格门槛。分析目标 20 分、设计依据 20 分、分析过程 25 分、分析发现 30 分、AI 使用说明 5 分。
 
-先固定三人名单，复查原始参与记录，再进行换人和计权对照。现有小样展示 20 种三人组合，以下配对结果来自选题阶段的单独试算。
+## 提交与答辩
 
-- 把 20 种组合两两配对，共有 190 对。两方实际名单的行业分差距离按记录等权排第 4，同人同会同行业先取均值后排第 7。
-- 限制两份名单都包含主席后，共有 45 对，两种口径下实际名单的分歧都最大。条件变化会改变排名，比较时需同时报告结果和范围。
-- 试算仅描述样本选择对结论的影响，无法确认主观意图。正式报告中的发现需通过最终系统交互复核，并附推理和证据截图。
+提交截止日期为 **2027 年 1 月 10 日**。由组长提交 `组号_题号_组长姓名.zip`。压缩包总计不超过 200 MB。
 
-## 提交要求
+- 使用课程模板撰写报告，正文 8–12 页，附小组分工及 AI 使用说明。
+- 提交答辩 PPT、源码和运行说明。较大的数据集提供下载链接，复用代码注明出处。
+- 演示视频不超过 3 分钟、100 MB，包含组员本人讲解和字幕。
 
-课程要求于 **2027 年 1 月 10 日** 前由组长提交。报告正文 8–12 页，含分工和 AI 使用说明。另附答辩 PPT、源码及运行说明、带组员本人讲解和字幕的演示视频。视频不超过 3 分钟和 100 MB，提交压缩包总计不超过 200 MB。引用代码和资料时标明来源。
+每组答辩 10 分钟，其中展示 5 分钟，问答 5 分钟。
