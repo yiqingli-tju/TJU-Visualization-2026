@@ -6,6 +6,7 @@ const entries = [
   ['origin', '材料来源', '起点', '哪位委员同时被两方遗漏？'],
   ['scores-room', '行业分差', 'Q1', '两方各自的评分能支持指控吗？'],
   ['restore-room', '补回证据', 'Q3', '补到哪一步，分差改变方向？'],
+  ['alignment-room', '事件对齐', 'Q3', '三份材料的同一条记录分别出现在哪里？'],
   ['rules-room', '口径检验', 'Q3', '哪种计权选择更容易让方向翻转？'],
   ['traces-room', '活动比较', 'Q2', '参会、行程和到访的排名相同吗？'],
   ['activities', '委员足迹', 'Q2', '在海图、会议和遗漏对照中核查。'],
@@ -50,6 +51,7 @@ function track() {
           'sampling-room': 'people-room',
           'voices-room': 'people-room',
           'rules-room': 'restore-room',
+          'alignment-room': 'restore-room',
         } as Record<string, string>
       )[part[0]] ?? part[0]
   }

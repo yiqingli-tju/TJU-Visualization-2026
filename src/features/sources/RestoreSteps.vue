@@ -7,7 +7,7 @@ import RestorePath from './RestorePath.vue'
 import Waterfall from './Waterfall.vue'
 import OrderStudy from './OrderStudy.vue'
 import { checkOrders, currentStep } from './orders'
-const emit = defineEmits<{ trace: []; rules: [] }>()
+const emit = defineEmits<{ trace: []; rules: []; align: [] }>()
 const s = useInvestigation()
 const source = computed<BaseSource>(() =>
   s.state.source === 'journalist' ? (s.state.restoration?.source ?? 'TROUT') : s.state.source,
@@ -62,6 +62,7 @@ function reveal(name: string, id?: string) {
   s.change('核查遗漏 · ' + name, {
     source: source.value,
     restoration: { source: source.value, order: order.value },
+    alignmentKind: 'stance',
     missing: true,
     tab: 'stance',
     focus: name,
@@ -69,6 +70,11 @@ function reveal(name: string, id?: string) {
     search: '',
     highlight: group.rows.map((r) => ({ kind: 'stance', id: r.stance_id })),
   })
+}
+function align() {
+  if (!record.value || !selected.value) return
+  reveal(selected.value.name, record.value.stance_id)
+  emit('align')
 }
 function inspect() {
   if (record.value && selected.value) {
@@ -253,7 +259,10 @@ function inspect() {
           </p>
         </div>
         <p class="story-quote" lang="en">{{ record.reason || '这条记录没有理由。' }}</p>
-        <button class="story-action" @click="inspect()">去原始证据核对 ↘</button>
+        <div class="story-links">
+          <button class="story-action" data-go-align @click="align">对齐三份材料 ↘</button
+          ><button class="story-action" @click="inspect()">去原始证据核对 ↘</button>
+        </div>
       </div>
       <p v-else class="story-empty">当前范围内没有需要补回的参与记录。</p>
     </div>

@@ -34,6 +34,7 @@ import type { Edition } from './features/activities/atlas'
 import './shared/workbook.css'
 import './shared/investigation.css'
 import RestoreSteps from './features/sources/RestoreSteps.vue'
+import EventAlignment from './features/sources/EventAlignment.vue'
 import RulePlot from './features/sources/RulePlot.vue'
 import PortraitStudy from './features/people/PortraitStudy.vue'
 import VoiceStudy from './features/people/VoiceStudy.vue'
@@ -260,7 +261,8 @@ const selectionLabel = computed(() => {
         </button>
       </div>
       <SourceComparison @trace="openTrace" @restore="jump('restore-room')" />
-      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')" />
+      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')" @align="jump('alignment-room')" />
+      <EventAlignment @trace="openTrace" @map="launch" @relations="jump('voices-room')" />
       <RulePlot @trace="openTrace" />
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
         <ActivityTable ref="activity" v-model:edition="edition" />
@@ -311,6 +313,10 @@ const selectionLabel = computed(() => {
       <h3>从目录进入调查</h3>
       <p>
         行业分差可选择某一来源、某一委员。补回证据会按选定次序重算分差，只在对照图中预览。点一位新增委员，才会在证据区定位对应的记录。
+      </p>
+      <p>
+        事件对齐把三份材料放在同一排。先看两方都没收录的记录有多少，再点场次或日期，选下方一列回查原始
+        ID。会议只按序号排列，行程与到访按各自的日期分组。
       </p>
       <p>
         口径检验的 16

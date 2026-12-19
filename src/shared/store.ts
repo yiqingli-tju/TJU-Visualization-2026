@@ -88,6 +88,7 @@ const view = z
       .refine(([a, b]) => a <= b)
       .nullable(),
     tab: z.enum(['stance', 'trip']),
+    alignmentKind: z.enum(['stance', 'trip', 'visit']).optional(),
     scoreView: z.enum(['coverage', 'members']).optional(),
     restoreChart: z.enum(['curve', 'waterfall', 'orders']).optional(),
     profileBase: z.enum(['TROUT', 'FILAH']).optional(),
@@ -129,6 +130,7 @@ export const initialView = (): View => ({
   profileBase: undefined,
   restoreChart: 'waterfall',
   scoreView: 'coverage',
+  alignmentKind: undefined,
   missing: false,
   search: '',
   recordId: null,
