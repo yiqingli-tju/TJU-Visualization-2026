@@ -54,6 +54,7 @@ function pick(r: Fragment, id?: string) {
     restoration: { source: props.series.source, order: props.series.order.map((d) => d.name) },
     source: props.series.source,
     alignmentKind: 'stance',
+    alignmentLayout: 'matrix',
     tab: 'stance',
     missing: true,
     search: '',

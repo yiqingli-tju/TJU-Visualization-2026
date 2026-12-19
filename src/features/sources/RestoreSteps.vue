@@ -64,6 +64,7 @@ function reveal(name: string, id?: string) {
     source: source.value,
     restoration: { source: source.value, order: order.value },
     alignmentKind: 'stance',
+    alignmentLayout: 'matrix',
     missing: true,
     tab: 'stance',
     focus: name,

@@ -13,10 +13,12 @@ import {
   type Aligned,
   type Unit,
 } from './alignment'
+import WeekSpiral from './WeekSpiral.vue'
 import { hasOrganization } from '../../shared/data'
 const s = useInvestigation()
 const emit = defineEmits<{ trace: []; map: []; relations: [] }>()
 const kind = computed(() => s.state.alignmentKind ?? 'stance')
+const spiral = computed(() => kind.value !== 'stance' && s.state.alignmentLayout === 'week')
 const chart = computed(() => alignment(s.query, kind.value))
 const codes = computed(() => new Set(s.state.highlight.filter((x) => x.kind === kind.value).map((x) => x.id)))
 const hit = (r: Aligned) => codes.value.has(r.id)
@@ -119,7 +121,10 @@ const meaning = computed(() =>
 )
 function switchKind(next: Unit) {
   thumb.value = ''
-  s.change('收录交集 · ' + activityNames[next], { alignmentKind: next })
+  s.change('收录交集 · ' + activityNames[next], {
+    alignmentKind: next,
+    alignmentLayout: next === 'stance' ? 'matrix' : s.state.alignmentLayout,
+  })
 }
 function highlight(rows: Aligned[], label: string, focus = false) {
   if (!rows.length) return
@@ -128,6 +133,7 @@ function highlight(rows: Aligned[], label: string, focus = false) {
   s.change(label, {
     source: 'journalist',
     alignmentKind: kind.value,
+    alignmentLayout: 'matrix',
     tab: kind.value === 'stance' ? 'stance' : 'trip',
     recordId: first.record,
     search: '',
@@ -189,9 +195,12 @@ function appear(v: Aligned | undefined) {
     <header class="story-head">
       <div>
         <div class="chapter-tag">Q1 · Q3 · Q4　/　三份材料</div>
-        <h2 id="align-title">同一条记录，谁没写？</h2>
+        <h2 id="align-title">{{ spiral ? '每周哪一天最集中？' : '同一条记录，谁没写？' }}</h2>
       </div>
-      <p>
+      <p v-if="spiral">
+        三份材料按相同日期展开。每圈一周，同一方向是同一个星期几。点弧段查当天，或选右侧星期几定位记者版当天记录最多的一周。
+      </p>
+      <p v-else>
         记者版共 <b data-align-total>{{ chart.rows.length }}</b> 条{{ activityNames[kind] }}。两方都收录
         <b>{{ chart.groups[0].rows.length }}</b> 条，都未收录 <b>{{ chart.groups[3].rows.length }}</b> 条。{{
           meaning
@@ -211,15 +220,42 @@ function appear(v: Aligned | undefined) {
           {{ label }}
         </button>
       </div>
-      <div class="story-switch group-scale">
+      <div class="story-switch">
+        <button
+          data-layout="matrix"
+          :aria-pressed="!spiral"
+          @click="s.change('对齐矩阵', { alignmentLayout: 'matrix' })"
+        >
+          交集与对齐</button
+        ><button
+          data-layout="week"
+          :aria-pressed="spiral"
+          @click="
+            s.change('每周螺旋', {
+              alignmentLayout: 'week',
+              alignmentKind: kind === 'stance' ? 'visit' : kind,
+            })
+          "
+        >
+          {{ kind === 'stance' ? '到访周螺旋' : '每周螺旋' }}
+        </button>
+      </div>
+      <div v-if="!spiral" class="story-switch group-scale">
         <button data-scale="count" :aria-pressed="!proportional" @click="proportional = false">条数</button>
         <button data-scale="share" :aria-pressed="proportional" @click="proportional = true">组内占比</button>
       </div>
-      <div class="legend">
+      <div v-if="!spiral" class="legend">
         <span v-for="p of chart.palette" :key="p.id"><i :class="'tone-' + p.id" />{{ p.label }}</span>
       </div>
     </div>
-    <template v-if="chart.rows.length">
+    <WeekSpiral
+      v-if="spiral && chart.rows.length"
+      :kind="kind"
+      :rows="chart.rows"
+      @mark="highlight"
+      @map="emit('map')"
+    />
+    <template v-else-if="chart.rows.length">
       <div class="selection-map" :style="{ '--bins': pageBins.length }">
         <div class="upset">
           <div class="set-row minor">
@@ -345,7 +381,7 @@ function appear(v: Aligned | undefined) {
         解除行程锁定
       </button>
     </div>
-    <div class="story-columns aligned">
+    <div v-if="!spiral" class="story-columns aligned">
       <div v-if="selected" ref="container" class="reader">
         <div class="story-line">
           <h3>

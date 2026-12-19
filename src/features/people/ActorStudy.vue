@@ -59,6 +59,7 @@ function trace(r: Stance, align = false) {
     search: '',
     actorEdge: undefined,
     alignmentKind: 'stance',
+    alignmentLayout: 'matrix',
     highlight: [{ kind: 'stance', id: r.stance_id }],
   })
   if (align) emit('align')

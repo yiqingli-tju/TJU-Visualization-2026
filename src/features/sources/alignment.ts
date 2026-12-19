@@ -28,8 +28,8 @@ const categories = {
   },
 }
 const DAY = 86400000
-const firstDay = Math.min(...db.trips.map((t) => millis(t.date)))
-const lastDay = Math.max(...db.visits.map((v) => millis(v.time.slice(0, 10))))
+export const firstDay = Math.min(...db.trips.map((t) => millis(t.date)))
+export const lastDay = Math.max(...db.visits.map((v) => millis(v.time.slice(0, 10))))
 const week = (date: string) => Math.floor((millis(date.slice(0, 10)) - firstDay) / (DAY * 7))
 const monthDay = (day: number) => new Date(day).toISOString().slice(5, 10).replace('-', '/')
 export type Aligned = {
@@ -38,6 +38,8 @@ export type Aligned = {
   name: string
   category: string
   bin: number
+  date?: string
+  corrected?: boolean
   stamp: string
   title: string
   info: string
@@ -71,6 +73,8 @@ function list(q: Query, kind: Unit): Input[] {
       name: t.person_id,
       category: t.overnight ? 'overnight' : 'day',
       bin: week(t.date),
+      date: t.date,
+      corrected: t.year_fixed,
       stamp: t.start.slice(5, 16),
       title: t.trip_id,
       info: (t.overnight ? '推断跨夜' : '当日') + ' · 记者版当前可见 ' + t.visibleVisits + ' 条到访',
@@ -82,6 +86,8 @@ function list(q: Query, kind: Unit): Input[] {
     name: v.person_id,
     category: v.zone && Object.hasOwn(categories.visit, v.zone) ? v.zone : 'other',
     bin: week(v.time),
+    date: v.time.slice(0, 10),
+    corrected: v.year_fixed,
     stamp: v.time.slice(5, 16),
     title: getEvidence('place', v.place_id)?.name ?? v.place_id,
     info: v.trip_id + ' · ' + (zoneName[v.zone ?? ''] ?? '未知区域') + (v.tied_time ? ' · 同刻多地' : ''),
