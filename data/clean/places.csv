@@ -1,0 +1,174 @@
+place_id,name,name_source,zone,zone_detail,lon,lat,lat_raw,lon_raw,island,nearest_city,nearest_city_km,type_inferred,coords_missing,in_TROUT,in_FILAH
+35889363,Harbor Route Solutions,label,industrial,,-165.6804177,38.9894659,-165.68041773674673,38.98946585258907,,Haacklee,4.83,1,0,1,1
+2519420987,The Bait & Stich,label,tourism,restaurant,-165.9570388,39.0948191,-165.9570387791253,39.09481909072149,Suna Island,Port Grove,6.2,0,0,1,1
+3753651731,High Seas Fishing Inc.,label,industrial,,-165.8863116,39.6540787,-165.88631162829017,39.65407871983316,,Himark,5.23,1,0,0,1
+491334376,Blue Wave Shipping,label,industrial,,-165.5943672,39.5569955,-165.59436715313234,39.55699548649617,Suna Island,Lomark,7.97,1,0,0,1
+30192735,Bay Harvest Corporation,label,industrial,,-165.884842,39.6563823,-165.88484202581887,39.65638234598041,,Himark,4.95,1,0,0,1
+35922181,Harbor Builders,label,industrial,,-165.6710682,38.9947279,-165.67106823674675,38.99472785258907,,Haacklee,4.5,1,0,0,1
+35872967,Haacklee Assembly Co.,label,industrial,,-165.6799109,38.9913946,-165.67991093674675,38.99139455258907,,Haacklee,4.63,1,0,0,1
+48468290,Waveside Townhomes,label,residential,,-165.6006773,39.5250005,-165.60067726355345,39.52500051834688,Suna Island,Lomark,4.62,1,0,1,1
+48480127,Tidewater Flats,label,residential,,-165.5706676,39.5393313,-165.57066762430367,39.53933129844945,,Lomark,7.53,1,0,1,0
+30188848,Anchor Way Grill,label,tourism,restaurant,-165.8902429,39.6669391,-165.89024291493132,39.66693913163159,Suna Island,Himark,4.01,0,0,1,1
+5849775342,Sailor's Perch Light,label,tourism,,-165.8865009,39.661838,-165.88650085201039,39.66183797473577,,Himark,4.41,1,0,0,0
+9196630064,Himark City Hall,label,government,city hall,-165.884104,39.6635504,-165.88410403403049,39.66355038525348,Suna Island,Himark,4.16,0,0,1,1
+10803677425,place #7425 (no coordinates),generated,,,,,,,,,,1,1,0,0
+48475647,Lomark Civic Plaza,label,government,city hall,-165.5971936,39.5219926,-165.59719356711753,39.521992579121736,Suna Island,Lomark,4.56,0,0,1,1
+581717431,Tropics Environmental Hub,label,government,environmental,-164.561002,39.2751342,-164.56100199599447,39.27513421446645,Thalassa Retreat,Centralia,0.71,0,0,1,1
+37828755,Dock & Roll Hall of Fame,label,tourism,restaurant,-164.3580795,39.4259726,-164.35807949540566,39.42597256526823,Thalassa Retreat,Paackland,6.07,0,0,1,1
+35844638,Captain's Market,label,tourism,,-165.6967715,39.0045805,-165.69677153674675,39.004580452589074,Suna Island,Haacklee,3.11,1,0,0,1
+35908634,Harbor's Edge Grill,label,tourism,,-165.6878123,38.986062,-165.68781233674673,38.986061952589075,,Haacklee,5.13,1,0,0,1
+35913119,Harborfront Market,label,commercial,,-165.6928098,38.9941569,-165.69280983674673,38.99415685258907,Suna Island,Haacklee,4.23,1,0,0,0
+37831107,Paakland Elementary,label,residential,,-164.333893,39.4030411,-164.33389296662074,39.40304106198244,Thalassa Retreat,Paackland,5.51,1,0,0,0
+Haacklee Ferry Terminal,Haacklee Ferry Terminal,name,government,,-165.690525,38.9861932,-165.69052499370062,38.98619322533421,,Haacklee,5.11,0,0,1,0
+South Paackland Ferry Terminal,South Paackland Ferry Terminal,name,government,,-164.5617707,39.0859169,-164.5617706590138,39.085916893028504,Thalassa Retreat,South Paackland,3.92,0,0,1,0
+582184557,Pacific Nature Bureau,name,government,environmental,-164.5633483,39.2718293,-164.56334829936853,39.27182934781,Thalassa Retreat,Centralia,0.95,0,0,1,0
+581853838,Jordan Administrative Center,name,government,,-164.56191,39.271379,-164.5619100225969,39.271378990764816,Thalassa Retreat,Centralia,1.04,0,0,1,0
+37830690,commercial #0690 (near Paackland),generated,commercial,,-164.3848248,39.4271877,-164.384824809446,39.42718772248599,Thalassa Retreat,Paackland,5.64,0,0,0,1
+37826661,Paackland Post Office,name,government,post office,-164.3712331,39.4220277,-164.37123305208138,39.42202773680567,Thalassa Retreat,Paackland,5.26,0,0,1,0
+37892464,Paackland Admin Center,name,government,administrative office,-164.3995905,39.4325916,-164.39959047333537,39.4325916424221,Thalassa Retreat,Paackland,6.31,0,0,0,0
+950773347,commercial #3347 (near Lomark),generated,commercial,,-165.5799822,39.5477,-165.57998219472879,39.54770000767645,,Lomark,7.71,0,0,0,0
+Suna Spit,Suna Spit,name,connector,,-165.7567715,39.5942401,-165.75677149453168,39.594240090235004,Suna Island,Himark,15.17,0,0,1,0
+36988183,Port Grove Customs House,name,government,customs,-165.9553691,39.0957813,-165.95536906156963,39.09578125508084,Suna Island,Port Grove,6.05,0,0,1,0
+35868389,Harborside Mall,name,commercial,mall,-165.6958027,39.005564,-165.69580273674674,39.00556395258907,Suna Island,Haacklee,2.99,0,0,0,0
+37831223,residential #1223 (near Paackland),generated,residential,,-164.348417,39.420794,-164.34841703185134,39.42079404307065,Thalassa Retreat,Paackland,5.98,0,0,0,0
+2564318352,Eastside Memorial Toll,name,government,tolls,-164.3499557,39.4239827,-164.3499556650031,39.42398265227752,Thalassa Retreat,Paackland,6.21,0,0,0,0
+48530519,commercial #0519 (near Lomark),generated,commercial,,-165.5981148,39.5501616,-165.59811479738505,39.55016159675058,Suna Island,Lomark,7.15,0,0,0,1
+48534978,Lomark Post Office,name,government,post office,-165.5869025,39.511544,-165.58690251542836,39.511543954732794,Suna Island,Lomark,4.54,0,0,1,0
+12674442354,commercial #2354 (near Himark),generated,commercial,,-165.8834821,39.6540558,-165.8834821103486,39.654055788668906,,Himark,5.17,0,0,0,0
+30179401,Himark Customs,name,government,customs,-165.8819378,39.6570525,-165.88193775383604,39.657052492613595,,Himark,4.82,0,0,1,0
+Port Grove Ferry Terminal,Port Grove Ferry Terminal,name,government,,-165.9544542,39.09222,-165.95445417136068,39.09221996333593,Suna Island,Port Grove,6.01,0,0,1,0
+Paackland Ferry Terminal,Paackland Ferry Terminal,name,government,,-164.4089254,39.4407792,-164.40892536689856,39.440779216574775,Thalassa Retreat,Paackland,7.37,0,0,1,0
+Himark Ferry Terminal,Himark Ferry Terminal,name,government,,-165.8856123,39.655649,-165.88561230643285,39.65564904671655,,Himark,5.04,0,0,1,0
+48580678,commercial #0678 (near Lomark),generated,commercial,,-165.6046706,39.547945,-165.60467062257007,39.547945019056534,Suna Island,Lomark,6.7,0,0,0,1
+48591000,Port Authority Office,name,government,customs,-165.5764103,39.5385631,-165.5764102688019,39.53856305049022,,Lomark,7.12,0,0,1,0
+9839219428,industrial #9428 (near Lomark),generated,industrial,,-165.5893861,39.5578984,-165.58938606887824,39.55789839549127,,Lomark,8.25,0,0,0,0
+Lomark Ferry Terminal,Lomark Ferry Terminal,name,government,,-165.562861,39.5232672,-165.56286099848157,39.52326717231431,Suna Island,Lomark,6.98,0,0,1,0
+30187146,residential #7146 (near Himark),generated,residential,,-165.8883675,39.6661324,-165.88836749842514,39.66613244830564,Suna Island,Himark,4.02,0,0,0,0
+37864373,residential #4373 (near Paackland),generated,residential,,-164.3434147,39.4151814,-164.34341465950638,39.41518140613042,Thalassa Retreat,Paackland,5.76,0,0,0,0
+2564179411,Paackland Control Office,name,government,inspections,-164.3405395,39.4253968,-164.3405394542059,39.4253968077931,,Paackland,6.79,0,0,0,0
+37799737,Port Office of Customs A,name,government,customs,-164.3541424,39.4319526,-164.35414241114626,39.431952595239245,,Paackland,6.81,0,0,0,0
+48511187,commercial #1187 (near Lomark),generated,commercial,,-165.5962581,39.5433463,-165.59625808330424,39.54334627362747,,Lomark,6.54,0,0,0,1
+8774871637,residential #1637 (near Haacklee),generated,residential,,-165.6881107,39.0055785,-165.68811073674675,39.00557845258907,Suna Island,Haacklee,2.96,0,0,0,0
+36979025,residential #9025 (near Port Grove),generated,residential,,-165.9531824,39.0959603,-165.95318240998887,39.09596026344447,Suna Island,Port Grove,5.86,0,0,0,0
+48511194,commercial #1194 (near Lomark),generated,commercial,,-165.6003499,39.5504565,-165.6003499240121,39.55045654962996,Suna Island,Lomark,7.1,0,0,1,1
+37866955,Paackland City Hall,name,government,city hall,-164.3360582,39.412414,-164.3360581789102,39.41241400428792,Thalassa Retreat,Paackland,5.99,0,0,1,0
+35889122,residential #9122 (near Haacklee),generated,residential,,-165.6902307,39.0045976,-165.69023073674674,39.004597552589075,Suna Island,Haacklee,3.06,0,0,1,0
+37872598,residential #2598 (near Paackland),generated,residential,,-164.3363255,39.4228595,-164.33632554127007,39.4228595190966,,Paackland,6.8,0,0,0,0
+37810321,Tours Central Ticketing,name,tourism,trips,-164.4139224,39.4373548,-164.41392243354372,39.43735475916919,Thalassa Retreat,Paackland,7.12,0,0,0,1
+37852571,Port Office of Customs B,name,government,customs,-164.4067482,39.4386936,-164.40674823511532,39.438693635350795,Thalassa Retreat,Paackland,7.1,0,0,0,0
+2912844717,residential #4717 (near South Paackland),generated,residential,,-164.5563288,39.0892642,-164.55632875323528,39.0892642147386,Thalassa Retreat,South Paackland,3.46,0,0,0,0
+4978801697,Himark Postal Station,name,government,post office,-165.8827657,39.6615235,-165.88276569384072,39.66152345845989,Suna Island,Himark,4.35,0,0,1,0
+37834631,residential #4631 (near Paackland),generated,residential,,-164.3496178,39.418078,-164.3496178491704,39.418077966463436,Thalassa Retreat,Paackland,5.68,0,0,0,0
+582261047,Centralia Post Office,name,government,post office,-164.5773021,39.2602449,-164.57730210407283,39.26024485966231,Thalassa Retreat,Centralia,2.41,0,0,1,0
+48542802,commercial #2802 (near South Paackland),generated,commercial,,-164.558539,39.0879475,-164.5585389745007,39.08794751195976,Thalassa Retreat,South Paackland,3.64,0,0,0,1
+48568668,Harbor Green Initiative,name,government,environmental,-164.5583492,39.0856521,-164.5583491882419,39.08565208320112,Thalassa Retreat,South Paackland,3.88,0,0,0,0
+35885796,industrial #5796 (near Haacklee),generated,industrial,,-165.6792863,38.9964472,-165.67928633674674,38.99644715258907,Suna Island,Haacklee,4.09,0,0,1,0
+581860792,commercial #0792 (near Centralia),generated,commercial,,-164.5262967,39.328754,-164.5262967223286,39.32875397539827,Thalassa Retreat,Centralia,6.4,0,0,0,1
+36952113,commercial #2113 (near Port Grove),generated,commercial,,-165.9578062,39.0959937,-165.95780617288898,39.09599365570965,Suna Island,Port Grove,6.25,0,0,0,1
+582199729,commercial #9729 (near Centralia),generated,commercial,,-164.5372004,39.3211973,-164.537200370306,39.32119732529493,Thalassa Retreat,Centralia,5.2,0,0,0,0
+37862864,commercial #2864 (near Paackland),generated,commercial,,-164.3388055,39.4132392,-164.33880553523505,39.41323924354682,Thalassa Retreat,Paackland,5.88,0,0,0,1
+37833911,commercial #3911 (near Paackland),generated,commercial,,-164.3360174,39.4090646,-164.33601742546975,39.40906459131738,Thalassa Retreat,Paackland,5.75,0,0,0,0
+48557904,residential #7904 (near Lomark),generated,residential,,-165.5759084,39.5235857,-165.57590844860275,39.52358567240899,Suna Island,Lomark,6.06,0,0,0,0
+37810347,commercial #0347 (near Paackland),generated,commercial,,-164.4137952,39.4389535,-164.41379519825202,39.43895353715896,Thalassa Retreat,Paackland,7.28,0,0,0,0
+48580702,commercial #0702 (near Lomark),generated,commercial,,-165.5996418,39.5508852,-165.59964180138792,39.550885245266905,Suna Island,Lomark,7.17,0,0,1,1
+48499016,commercial #9016 (near Lomark),generated,commercial,,-165.5909453,39.529791,-165.59094527419813,39.52979101832478,Suna Island,Lomark,5.57,0,0,0,0
+48511190,commercial #1190 (near Lomark),generated,commercial,,-165.5996499,39.5492506,-165.5996498661283,39.549250613806926,Suna Island,Lomark,7.0,0,0,0,1
+37882709,commercial #2709 (near Paackland),generated,commercial,,-164.3379823,39.4219938,-164.33798234872467,39.42199384440688,Thalassa Retreat,Paackland,6.63,0,0,0,0
+37810348,commercial #0348 (near Paackland),generated,commercial,,-164.4145736,39.4392056,-164.41457355517758,39.439205583417454,Thalassa Retreat,Paackland,7.33,0,0,0,0
+2519421134,commercial #1134 (near Port Grove),generated,commercial,,-165.9541534,39.0930525,-165.95415341508547,39.09305249360618,Suna Island,Port Grove,5.97,0,0,0,1
+37858059,commercial #8059 (near Paackland),generated,commercial,,-164.3774349,39.4231928,-164.3774348843228,39.423192848263504,Thalassa Retreat,Paackland,5.27,0,0,0,1
+37766140,commercial #6140 (near Paackland),generated,commercial,,-164.4143851,39.4407566,-164.41438507253233,39.4407566449354,Thalassa Retreat,Paackland,7.49,0,0,0,1
+30196032,commercial #6032 (near Himark),generated,commercial,,-165.8844401,39.6617441,-165.8844400898808,39.6617441194465,Suna Island,Himark,4.37,0,0,0,1
+48549608,residential #9608 (near Lomark),generated,residential,,-165.5720221,39.5138429,-165.57202207305323,39.51384287249994,Suna Island,Lomark,5.8,0,0,0,0
+48531042,commercial #1042 (near South Paackland),generated,commercial,,-164.5557559,39.0869008,-164.5557559462198,39.08690084291576,Thalassa Retreat,South Paackland,3.71,0,0,0,1
+581861511,commercial #1511 (near Centralia),generated,commercial,,-164.5306187,39.3287014,-164.53061865849085,39.32870138443529,Thalassa Retreat,Centralia,6.2,0,0,0,1
+37857689,commercial #7689 (near Paackland),generated,commercial,,-164.3732549,39.4244189,-164.37325493253616,39.42441893713116,Thalassa Retreat,Paackland,5.47,0,0,0,0
+30188922,commercial #8922 (near Himark),generated,commercial,,-165.885364,39.661665,-165.88536403880295,39.6616649929698,Suna Island,Himark,4.4,0,0,0,0
+48512198,residential #2198 (near Lomark),generated,residential,,-165.5795554,39.5150454,-165.57955541831475,39.515045409243875,Suna Island,Lomark,5.28,0,0,0,0
+581678301,commercial #8301 (near Centralia),generated,commercial,,-164.5235041,39.3279773,-164.52350414705472,39.327977300859104,Thalassa Retreat,Centralia,6.46,0,0,0,1
+48501909,commercial #1909 (near Lomark),generated,commercial,,-165.5715355,39.5284476,-165.57153546603948,39.528447644428816,,Lomark,6.68,0,0,0,1
+30179053,commercial #9053 (near Himark),generated,commercial,,-165.8837776,39.6536842,-165.8837775687294,39.653684239741814,,Himark,5.22,0,0,0,1
+48531040,South Paackland Post Office,name,government,post office,-164.5566139,39.0877186,-164.5566138703274,39.08771864411137,Thalassa Retreat,South Paackland,3.63,0,0,0,0
+37831236,residential #1236 (near Paackland),generated,residential,,-164.3467979,39.4198157,-164.3467978814026,39.419815693912916,Thalassa Retreat,Paackland,5.97,0,0,0,0
+7557795052,residential #5052 (near Paackland),generated,residential,,-164.3504735,39.419621,-164.35047346259358,39.41962100054277,Thalassa Retreat,Paackland,5.77,0,0,0,0
+7557795055,residential #5055 (near Paackland),generated,residential,,-164.351758,39.4202665,-164.3517579822531,39.42026654722918,Thalassa Retreat,Paackland,5.77,0,0,0,0
+416797704,commercial #7704 (near Haacklee),generated,commercial,,-165.6908249,39.0045505,-165.69082493674676,39.00455045258907,Suna Island,Haacklee,3.07,0,0,0,1
+2133935896,commercial #5896 (near Lomark),generated,commercial,,-165.6021289,39.5394001,-165.60212892098892,39.539400062780324,Suna Island,Lomark,5.92,0,0,0,1
+48510772,residential #0772 (near Lomark),generated,residential,,-165.5686684,39.5114691,-165.56866837442223,39.51146909607778,Suna Island,Lomark,5.96,0,0,0,0
+491470184,residential #0184 (near South Paackland),generated,residential,,-164.5487662,39.1001377,-164.54876620296454,39.100137684097696,Thalassa Retreat,South Paackland,2.2,0,0,0,0
+12629409643,industrial #9643 (near Lomark),generated,industrial,,-165.5919712,39.5558531,-165.59197117413012,39.555853129130476,,Lomark,7.95,0,0,1,0
+581815970,commercial #5970 (near Centralia),generated,commercial,,-164.5321191,39.3224847,-164.5321190847844,39.32248470148234,Thalassa Retreat,Centralia,5.54,0,0,0,1
+582382094,Centralia Checkpoint Office,name,government,customs,-164.575644,39.2613348,-164.57564396402526,39.261334785821575,Thalassa Retreat,Centralia,2.25,0,0,0,0
+30194356,commercial #4356 (near Himark),generated,commercial,,-165.8834044,39.6543036,-165.88340437738646,39.654303626108764,,Himark,5.14,0,0,0,1
+37849292,commercial #9292 (near Paackland),generated,commercial,,-164.3360673,39.4176467,-164.33606725277482,39.417646687893374,Thalassa Retreat,Paackland,6.39,0,0,0,1
+48389218,commercial #9218 (near Lomark),generated,commercial,,-165.5753102,39.5402382,-165.57531017352153,39.54023822957141,,Lomark,7.33,0,0,0,0
+48516745,residential #6745 (near South Paackland),generated,residential,,-164.5560355,39.0887528,-164.55603550035772,39.08875282271692,Thalassa Retreat,South Paackland,3.51,0,0,0,0
+1332340938,South Paackland City Hall,name,government,city hall,-164.5586297,39.0879154,-164.558629732314,39.08791538378956,Thalassa Retreat,South Paackland,3.64,0,0,0,0
+35877808,Haacklee Inspection Bureau,name,government,inspections,-165.6878087,38.9899368,-165.68780873674675,38.989936752589074,,Haacklee,4.7,0,0,1,0
+5865952509,commercial #2509 (near Himark),generated,commercial,,-165.8844103,39.6635253,-165.88441032865,39.66352526741037,Suna Island,Himark,4.18,0,0,0,1
+30185051,Harborland Mall,name,commercial,mall,-165.8863046,39.6634184,-165.88630464756835,39.66341841079805,Suna Island,Himark,4.24,0,0,0,0
+37883680,residential #3680 (near Paackland),generated,residential,,-164.3679992,39.4216631,-164.36799923490443,39.421663072458536,Thalassa Retreat,Paackland,5.3,0,0,0,0
+2858406995,commercial #6995 (near Lomark),generated,commercial,,-165.6015068,39.5424433,-165.60150681224695,39.5424433388314,Suna Island,Lomark,6.25,0,0,0,0
+37857657,commercial #7657 (near Paackland),generated,commercial,,-164.3801334,39.4245029,-164.3801333823309,39.424502912609306,Thalassa Retreat,Paackland,5.38,0,0,0,1
+3348139873,commercial #9873 (near Lomark),generated,commercial,,-165.5704575,39.5291321,-165.5704574908293,39.52913213659554,,Lomark,6.8,0,0,0,1
+48476691,commercial #6691 (near Lomark),generated,commercial,,-165.5807003,39.5498412,-165.58070030913012,39.54984121830518,,Lomark,7.87,0,0,0,0
+37843182,commercial #3182 (near Paackland),generated,commercial,,-164.3765953,39.421729,-164.37659530325868,39.42172904532362,Thalassa Retreat,Paackland,5.12,0,0,0,1
+36988137,Harbor Bistro,name,commercial,restaurant,-165.956074,39.0953818,-165.95607396535178,39.09538178424596,Suna Island,Port Grove,6.11,0,0,1,1
+6005475078,Sailor's Bistro,name,commercial,restaurant,-164.5544786,39.0817255,-164.55447862732095,39.08172551394063,,South Paackland,4.27,0,0,0,1
+48531694,residential #1694 (near Lomark),generated,residential,,-165.5894709,39.5104235,-165.58947086316522,39.51042346350449,Suna Island,Lomark,4.29,0,0,0,0
+582184632,commercial #4632 (near Centralia),generated,commercial,,-164.583895,39.2627563,-164.58389497379846,39.26275631320182,Thalassa Retreat,Centralia,2.47,0,0,0,0
+2564179398,commercial #9398 (near Paackland),generated,commercial,,-164.3411507,39.4243278,-164.3411506508738,39.42432778411088,,Paackland,6.67,0,0,0,0
+581738844,Hula Lounge,name,commercial,restaurant,-164.5290654,39.328911,-164.5290654285621,39.328911028868646,Thalassa Retreat,Centralia,6.29,0,0,0,1
+691146642,commercial #6642 (near Lomark),generated,commercial,,-165.5860716,39.5274565,-165.58607156562766,39.527456507459455,Suna Island,Lomark,5.66,0,0,0,0
+48504771,commercial #4771 (near South Paackland),generated,commercial,,-164.559914,39.0861341,-164.55991395481811,39.086134125369234,Thalassa Retreat,South Paackland,3.86,0,0,0,1
+2459691595,commercial #1595 (near Himark),generated,commercial,,-165.8863936,39.6624884,-165.8863935797117,39.662488375807364,Suna Island,Himark,4.34,0,0,0,1
+36959793,residential #9793 (near Port Grove),generated,residential,,-165.9526314,39.0950588,-165.95263136031565,39.095058817413005,Suna Island,Port Grove,5.82,0,0,0,0
+37867870,commercial #7870 (near Paackland),generated,commercial,,-164.409891,39.4372217,-164.40989095175962,39.437221690449086,Thalassa Retreat,Paackland,7.0,0,0,0,1
+2919456351,residential #6351 (near South Paackland),generated,residential,,-164.5559391,39.0886918,-164.55593913947072,39.08869176217771,Thalassa Retreat,South Paackland,3.51,0,0,0,0
+48488713,residential #8713 (near South Paackland),generated,residential,,-164.5574085,39.0884758,-164.55740845861612,39.08847582621727,Thalassa Retreat,South Paackland,3.56,0,0,0,0
+37881322,residential #1322 (near Paackland),generated,residential,,-164.3319761,39.4116914,-164.33197611092436,39.411691353439345,Thalassa Retreat,Paackland,6.2,0,0,0,0
+37840381,commercial #0381 (near Paackland),generated,commercial,,-164.3883686,39.4278622,-164.3883685651764,39.42786215751138,Thalassa Retreat,Paackland,5.71,0,0,0,0
+48524699,commercial #4699 (near South Paackland),generated,commercial,,-164.5579795,39.0858539,-164.5579795343852,39.08585385890894,Thalassa Retreat,South Paackland,3.86,0,0,0,1
+48484175,commercial #4175 (near Lomark),generated,commercial,,-165.5854576,39.5546461,-165.5854576077611,39.554646101240856,,Lomark,8.09,0,0,0,1
+2091381119,Island Brew Cafe,name,commercial,cafe,-164.5809602,39.2613321,-164.58096016626126,39.26133205891986,Thalassa Retreat,Centralia,2.45,0,0,0,1
+9839219423,industrial #9423 (near Lomark),generated,industrial,,-165.5883492,39.5582859,-165.5883492289449,39.55828593604745,,Lomark,8.33,0,0,0,0
+37862851,commercial #2851 (near Paackland),generated,commercial,,-164.3369181,39.4162232,-164.3369180900125,39.41622319456882,Thalassa Retreat,Paackland,6.22,0,0,0,1
+12698974244,commercial #4244 (near Lomark),generated,commercial,,-165.6072588,39.5382641,-165.6072588278771,39.53826412214878,Suna Island,Lomark,5.62,0,0,0,0
+2303890866,commercial #0866 (near Lomark),generated,commercial,,-165.5715309,39.5309482,-165.57153094697804,39.53094821718481,,Lomark,6.85,0,0,0,1
+8742962146,commercial #2146 (near Lomark),generated,commercial,,-165.5864364,39.528963,-165.5864364027186,39.52896302383741,Suna Island,Lomark,5.76,0,0,0,0
+581588620,Centralia Council Hall,name,government,city hall,-164.5604955,39.2709204,-164.56049553295816,39.27092042261076,Thalassa Retreat,Centralia,1.13,0,0,0,0
+581725347,commercial #5347 (near Centralia),generated,commercial,,-164.5804535,39.2594717,-164.58045350781092,39.259471688756506,Thalassa Retreat,Centralia,2.61,0,0,0,0
+35914719,commercial #4719 (near Haacklee),generated,commercial,,-165.6908387,39.0038188,-165.69083873674674,39.003818752589076,Suna Island,Haacklee,3.15,0,0,0,1
+2133919910,commercial #9910 (near Lomark),generated,commercial,,-165.598607,39.5413537,-165.59860697329043,39.54135367042492,Suna Island,Lomark,6.25,0,0,0,1
+48590938,commercial #0938 (near Lomark),generated,commercial,,-165.6132829,39.5409828,-165.6132829440773,39.5409827974782,Suna Island,Lomark,5.72,0,0,0,1
+48503211,residential #3211 (near Lomark),generated,residential,,-165.5709249,39.5130945,-165.57092489242063,39.51309449989922,Suna Island,Lomark,5.85,0,0,0,0
+581862761,commercial #2761 (near Centralia),generated,commercial,,-164.5308015,39.3287734,-164.5308015228798,39.328773386832836,Thalassa Retreat,Centralia,6.2,0,0,0,0
+6005475082,commercial #5082 (near South Paackland),generated,commercial,,-164.555201,39.0825071,-164.55520097644765,39.08250712294721,,South Paackland,4.19,0,0,0,0
+48531032,commercial #1032 (near Lomark),generated,commercial,,-165.5867723,39.518626,-165.586772281808,39.5186259834855,Suna Island,Lomark,4.98,0,0,0,1
+2133919891,commercial #9891 (near Lomark),generated,commercial,,-165.6000447,39.5412781,-165.60004469728094,39.54127808142372,Suna Island,Lomark,6.19,0,0,0,0
+582382221,commercial #2221 (near Centralia),generated,commercial,,-164.5784266,39.2678066,-164.57842655752808,39.26780658183567,Thalassa Retreat,Centralia,1.74,0,0,0,1
+48534420,residential #4420 (near Lomark),generated,residential,,-165.6039658,39.5205534,-165.60396576138874,39.52055336367821,Suna Island,Lomark,4.06,0,0,0,0
+12687824227,commercial #4227 (near Lomark),generated,commercial,,-165.5915164,39.5209721,-165.59151644938083,39.520972122761215,Suna Island,Lomark,4.83,0,0,0,0
+48508501,commercial #8501 (near Lomark),generated,commercial,,-165.591843,39.5314044,-165.59184303625634,39.53140438782268,Suna Island,Lomark,5.65,0,0,0,0
+37858030,commercial #8030 (near Paackland),generated,commercial,,-164.3881175,39.4282834,-164.38811752620364,39.42828336976685,Thalassa Retreat,Paackland,5.75,0,0,0,1
+48552137,commercial #2137 (near Lomark),generated,commercial,,-165.5867338,39.5200543,-165.5867337778187,39.52005429261968,Suna Island,Lomark,5.08,0,0,0,0
+36955939,residential #5939 (near Port Grove),generated,residential,,-165.9517645,39.0956159,-165.95176446036754,39.09561590265777,Suna Island,Port Grove,5.74,0,0,0,0
+37862867,commercial #2867 (near Paackland),generated,commercial,,-164.3391919,39.4126419,-164.33919187554704,39.41264188249742,Thalassa Retreat,Paackland,5.81,0,0,0,1
+48510013,commercial #0013 (near Lomark),generated,commercial,,-165.5758038,39.5410845,-165.5758038340333,39.541084474659506,,Lomark,7.37,0,0,0,0
+2148547967,commercial #7967 (near Lomark),generated,commercial,,-165.6113577,39.5343094,-165.61135768688638,39.53430935420588,Suna Island,Lomark,5.08,0,0,0,1
+48462883,commercial #2883 (near Lomark),generated,commercial,,-165.6174453,39.5410579,-165.6174453298977,39.541057861199796,Suna Island,Lomark,5.63,0,0,0,0
+48567071,commercial #7071 (near South Paackland),generated,commercial,,-164.5567392,39.0815757,-164.5567391887199,39.08157567999374,,South Paackland,4.31,0,0,0,1
+7557795048,residential #5048 (near Paackland),generated,residential,,-164.3472948,39.4175075,-164.34729475221536,39.41750748842046,Thalassa Retreat,Paackland,5.74,0,0,0,0
+582256026,commercial #6026 (near Centralia),generated,commercial,,-164.544901,39.3198268,-164.54490102330814,39.31982679862941,Thalassa Retreat,Centralia,4.77,0,0,0,1
+581622419,commercial #2419 (near Centralia),generated,commercial,,-164.5260411,39.3273759,-164.52604109211052,39.32737587772698,Thalassa Retreat,Centralia,6.28,0,0,0,1
+2858138942,commercial #8942 (near Lomark),generated,commercial,,-165.5969635,39.5417881,-165.59696350861552,39.54178810610754,,Lomark,6.36,0,0,0,1
+48554034,commercial #4034 (near Lomark),generated,commercial,,-165.5725493,39.5340432,-165.5725492704693,39.5340432052102,,Lomark,7.01,0,0,0,0
+9839219434,industrial #9434 (near Lomark),generated,industrial,,-165.5918895,39.555813,-165.59188946664216,39.55581300760995,,Lomark,7.94,0,0,0,0
+48508495,commercial #8495 (near Lomark),generated,commercial,,-165.5888661,39.5261431,-165.58886613919256,39.52614305085934,Suna Island,Lomark,5.39,0,0,0,1
+2091409677,commercial #9677 (near Centralia),generated,commercial,,-164.5807288,39.2692651,-164.5807288348224,39.269265145618974,Thalassa Retreat,Centralia,1.75,0,0,0,0
+582327013,commercial #7013 (near Centralia),generated,commercial,,-164.5386234,39.323055,-164.53862341055785,39.32305503390545,Thalassa Retreat,Centralia,5.32,0,0,0,0
+48498977,residential #8977 (near Lomark),generated,residential,,-165.5931956,39.5282199,-165.59319558406224,39.52821986934217,Suna Island,Lomark,5.31,0,0,0,0
+48543659,Harborfront Boutiques,name,commercial,shops,-164.5577439,39.087195,-164.55774386550792,39.087195010544754,Thalassa Retreat,South Paackland,3.71,0,0,0,0
+581874286,commercial #4286 (near Centralia),generated,commercial,,-164.5802399,39.2648308,-164.5802398942776,39.26483078791759,Thalassa Retreat,Centralia,2.09,0,0,0,1
+48513116,commercial #3116 (near Lomark),generated,commercial,,-165.5905216,39.520707,-165.59052161686145,39.52070702229265,Suna Island,Lomark,4.87,0,0,0,0
+48572314,commercial #2314 (near Lomark),generated,commercial,,-165.6174097,39.5405689,-165.61740966292393,39.540568884189106,Suna Island,Lomark,5.58,0,0,0,1
