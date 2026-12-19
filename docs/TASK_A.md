@@ -2,6 +2,10 @@
 
 请在现有 Vue 3 工作台内完成 [Q1、Q3](https://vast-challenge.github.io/2025/MC2.html)。判断旅游方 TROUT、渔业方 FILAH 各自的材料能支持什么结论，再说明补回证据后，尤其是 TROUT 的指控增强、减弱还是不变。
 
+## 当前进度
+
+[逐题证据](../src/features/sources/README.md)已涵盖来源环、补回次序、两种计权和 16 种口径的成对检验。请先复核 C 的第 7 场原话和换人实验，再检查报告中的 Q1/Q3 证据、汇总全组定稿与源码。 详见[组内复核和交付](交付物/README.md)。原任务范围和验收指标保留在下方。
+
 ## 开发范围
 
 - 先读[分工方案](../MC2三人分工与验收方案.md)及 `src/shared/` 下的 `types.ts`、`data.ts`、`analytics.ts`、`store.ts`。只改 `src/features/sources/` 和独立测试 `tests/sources.test.ts`，从 `SourceComparison.vue` 接入。
@@ -9,7 +13,7 @@
 
 ## 公共框架已完成
 
-[公共框架](公共框架.md)已在 [`3ac020b`](https://github.com/yiqingli-tju/TJU-Visualization-2026/commit/3ac020bd52191ab099b77fe52e6d1e7f1d33a47d) 合入 `main`，可按[交接说明](交接说明.md)同步后并行开发。四种来源的查询与差集、行业分差、16 种统计口径的计算与汇总、共享选择和证据回查均可直接使用。A 接下来要让用户从总体差异定位到具体委员和遗漏记录，判断哪些证据改变了结论。
+[公共框架](公共框架.md)已在 [`3ac020b`](https://github.com/yiqingli-tju/TJU-Visualization-2026/commit/3ac020bd52191ab099b77fe52e6d1e7f1d33a47d) 合入 `main`，可按[交接说明](交接说明.md)同步后并行开发。四种来源的查询与差集、行业分差、16 种统计口径的计算与汇总、共享选择和证据回查均可直接使用。调查可从总体差异定位到具体委员和遗漏记录。
 
 ## 视图迭代示例
 
