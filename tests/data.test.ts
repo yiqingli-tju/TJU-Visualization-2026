@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { geoArea, geoMercator } from 'd3'
 import {
   db,
   diffIds,
@@ -10,6 +11,7 @@ import {
   itemLinkId,
   itemPlaceId,
   relatedRefs,
+  inScope,
   basemap,
   placeExtent,
 } from '../src/shared/data'
@@ -135,6 +137,24 @@ describe('跨视图高亮的相关对象', () => {
     expect(relatedRefs({ kind: 'place', id: ferry }, 'FILAH')).toEqual([])
   })
 
+  it('锁定行程和筛选条件限制展开范围，不标出范围外的记录', () => {
+    const locked = getTrips(filah).map((t) => t.trip_id)
+    const scope = { source: 'journalist', tripIds: locked } as const
+    const refs = relatedRefs({ kind: 'place', id: ferry }, scope)
+    expect(ids(refs, 'visit')).toHaveLength(81)
+    expect(ids(refs, 'member')).toEqual(['Carol Limpet', 'Seal', 'Simone Kat'])
+    expect(ids(refs, 'trip').every((t) => locked.includes(t))).toBe(true)
+    const seal = relatedRefs({ kind: 'place', id: ferry }, { source: 'journalist', members: ['Seal'] })
+    expect(ids(seal, 'member')).toEqual(['Seal'])
+    // 对象本身在范围外时不展开，并由 inScope 报告。
+    const outside = { source: 'journalist', members: ['Seal'] } as const
+    expect(inScope({ kind: 'member', id: 'Teddy Goldstein' }, outside)).toBe(false)
+    expect(relatedRefs({ kind: 'member', id: 'Teddy Goldstein' }, outside)).toEqual([])
+    expect(inScope({ kind: 'trip', id: 'trip_116' }, { source: 'journalist', tripIds: locked })).toBe(false)
+    const topic = relatedRefs({ kind: 'topic', id: 'affordable_housing' }, { source: 'journalist', meetings: [7] })
+    expect(ids(topic, 'meeting')).toEqual(['Meeting_7'])
+  })
+
   it('委员在单方材料中只展开该方可见的行程', () => {
     const refs = relatedRefs({ kind: 'member', id: 'Teddy Goldstein' }, 'TROUT')
     expect(ids(refs, 'trip')).toEqual(['trip_116'])
@@ -179,5 +199,23 @@ describe('地图底图', () => {
     expect(placeExtent[2]).toBeLessThanOrEqual(e)
     expect(placeExtent[3]).toBeLessThanOrEqual(n)
     expect(Object.isFrozen(basemap)).toBe(true)
+  })
+
+  it('多边形按 D3 约定顺时针，直接 fitExtent 时地点不会被压成一个点', () => {
+    for (const f of basemap.features.filter((x) => x.geometry.type === 'Polygon')) {
+      // 方向相反时 geoArea 接近 4π（整个球面）。
+      expect(geoArea(f), f.properties.name).toBeLessThan(0.01)
+    }
+    const projection = geoMercator().fitExtent(
+      [
+        [0, 0],
+        [800, 500],
+      ],
+      basemap,
+    )
+    const pts = db.places.filter((p) => p.lon !== null).map((p) => projection([p.lon!, p.lat!])!)
+    const spread = (k: 0 | 1) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]))
+    expect(spread(0)).toBeGreaterThan(200)
+    expect(spread(1)).toBeGreaterThan(100)
   })
 })

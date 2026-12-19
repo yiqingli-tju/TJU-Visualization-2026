@@ -8,6 +8,8 @@ export interface SourceFlags {
 /** 省略数组表示不限制，空数组表示无匹配。会议筛选与行程日期筛选分别生效。 */
 export interface Query {
   source: Source
+  /** 补证模式下排除此来源已有的表态、行程，行程下的到访跟随所属行程。 */
+  missingFrom?: Source
   members?: readonly string[]
   topics?: readonly string[]
   meetings?: readonly number[]

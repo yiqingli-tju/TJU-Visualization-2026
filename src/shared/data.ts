@@ -1,6 +1,17 @@
 import bundle from '../../data/clean/mc2_clean.json'
 import basemapJson from '../../data/clean/basemap.json'
-import type { Basemap, Database, ItemLink, ItemPlace, Query, Source, SourceFlags, Stance, Trip, Visit } from './types'
+import type {
+  Basemap,
+  Database,
+  ItemLink,
+  ItemPlace,
+  Query,
+  Source,
+  SourceFlags,
+  Stance,
+  Trip,
+  Visit,
+} from './types'
 
 /** 记者版主表，含记者版补全的属性。整表只读，单方统计优先使用下面的查询函数。 */
 export const db = bundle as Database
@@ -82,14 +93,7 @@ export function getEvidence<K extends EvidenceKind>(
 
 /** 只统计委员参与关系，会议和行程日期不得互相推断。 */
 export function getStances(q: Query): Stance[] {
-  return db.stances.filter(
-    (r) =>
-      r.participant_type === 'member' &&
-      visible(r, q.source) &&
-      (!q.members || q.members.includes(r.participant)) &&
-      (!q.topics || q.topics.includes(r.topic_id)) &&
-      (!q.meetings || q.meetings.includes(r.meeting_no)),
-  )
+  return db.stances.filter((r) => r.participant_type === 'member' && stanceInScope(r, q))
 }
 
 const visitsByTrip = new Map<string, Visit[]>()
@@ -105,6 +109,7 @@ function* tripGroups(q: Query) {
   const places = q.places && new Set(q.places)
   for (const trip of db.trips) {
     if (!visible(trip, q.source) || (ids && !ids.has(trip.trip_id))) continue
+    if (q.missingFrom && visible(trip, q.missingFrom)) continue
     if (q.members && !q.members.includes(trip.person_id)) continue
     if (q.dateRange && (trip.date < q.dateRange[0] || trip.date > q.dateRange[1])) continue
     const rows = (visitsByTrip.get(trip.trip_id) ?? []).filter(
@@ -240,29 +245,101 @@ export const selectableKinds = [
   'trip',
   'visit',
 ] as const
+export const selectableCount = selectableKinds.reduce((sum, kind) => sum + indices[kind].size, 0)
 export type SelectableKind = (typeof selectableKinds)[number]
 export interface SelectRef {
   kind: SelectableKind
   id: string
 }
 
+/** 已有的数组限制与单个值取交集；未限制时只取这个值。 */
+function narrow<T>(given: readonly T[] | undefined, want: T): T[] {
+  return given ? given.filter((x) => x === want) : [want]
+}
+const toQuery = (scope: Source | Query): Query => (typeof scope === 'string' ? { source: scope } : scope)
+const meetingNo = (id: string) => Number(id.split('_')[1])
+
+/** 表态是否落在范围内。会议与议题筛选对所有参与者生效，委员筛选只限制委员本人。 */
+function stanceInScope(r: Stance, q: Query) {
+  return (
+    visible(r, q.source) &&
+    (!q.missingFrom || !visible(r, q.missingFrom)) &&
+    (!q.topics || q.topics.includes(r.topic_id)) &&
+    (!q.meetings || q.meetings.includes(r.meeting_no)) &&
+    (r.participant_type !== 'member' || !q.members || q.members.includes(r.participant))
+  )
+}
+
+/** 节点类对象（委员、议题、会议、地点等）是否在范围内：来源可见且不被对应筛选排除。 */
+function nodeInScope(kind: SelectableKind, id: string, q: Query) {
+  if (!getEvidence(kind, id, q.source)) return false
+  switch (kind) {
+    case 'member':
+      return !q.members || q.members.includes(id)
+    case 'topic':
+      return !q.topics || q.topics.includes(id)
+    case 'meeting':
+      return !q.meetings || q.meetings.includes(meetingNo(id))
+    case 'place':
+      return !q.places || q.places.includes(id)
+    case 'item': {
+      const it = getEvidence('item', id, q.source)!
+      return (
+        (!q.topics || (it.topic_id !== null && q.topics.includes(it.topic_id))) &&
+        (!q.meetings || (it.meeting_no !== null && q.meetings.includes(it.meeting_no)))
+      )
+    }
+    default:
+      return true
+  }
+}
+
 /**
- * 按业务语义展开一个对象的相关对象，供跨视图高亮使用，只取当前来源可见的记录。
- * 与 getNeighbors 不同，这里会穿过行程、表态等中间记录，例如地点 → 到访 → 行程 → 委员，
- * 这样地图上点一个地点，委员表也能亮起去过这里的人。返回结果不含对象本身。
+ * 对象是否在当前分析范围内：来源可见，并满足锁定行程和筛选条件。
+ * 行程、到访、表态按完整条件判断；委员、议题、会议、地点按对应的筛选维度判断。
  */
-export function relatedRefs(ref: SelectRef, source: Source = 'journalist'): SelectRef[] {
-  if (!getEvidence(ref.kind, ref.id, source)) return []
+export function inScope(ref: SelectRef, scope: Source | Query = 'journalist'): boolean {
+  const q = toQuery(scope)
+  switch (ref.kind) {
+    case 'trip':
+      return getTrips({ ...q, tripIds: narrow(q.tripIds, ref.id) }).length > 0
+    case 'visit': {
+      const v = getEvidence('visit', ref.id, q.source)
+      return (
+        !!v && getVisits({ ...q, tripIds: narrow(q.tripIds, v.trip_id) }).some((x) => x.visit_id === ref.id)
+      )
+    }
+    case 'stance': {
+      const r = getEvidence('stance', ref.id, q.source)
+      return !!r && stanceInScope(r, q)
+    }
+    default:
+      return nodeInScope(ref.kind, ref.id, q)
+  }
+}
+
+/**
+ * 按业务语义展开一个对象的相关对象，供跨视图高亮使用。
+ * 与 getNeighbors 不同，这里会穿过行程、表态等中间记录，例如地点 → 到访 → 行程 → 委员，
+ * 这样地图上点一个地点，委员表也能亮起去过这里的人。
+ * scope 可以只给来源，也可以给完整的 Query：锁定行程、委员、议题、场次、地点和日期都会限制展开结果，
+ * 不会标出当前分析范围以外的记录。对象本身不在范围内时返回空数组；结果不含对象本身。
+ */
+export function relatedRefs(ref: SelectRef, scope: Source | Query = 'journalist'): SelectRef[] {
+  const q = toQuery(scope)
+  const source = q.source
+  if (!inScope(ref, q)) return []
   const out = new Map<string, SelectRef>()
   const add = (kind: SelectableKind, id: string | number | null | undefined) => {
     if (id === null || id === undefined || id === '') return
     const key = kind + ':' + id
-    if (key !== ref.kind + ':' + ref.id && getEvidence(kind, String(id), source))
+    if (key !== ref.kind + ':' + ref.id && nodeInScope(kind, String(id), q))
       out.set(key, { kind, id: String(id) })
   }
+  // 以下记录都由带范围的查询取得，已在范围内，只需按节点规则过滤它们连到的委员、议题等。
   const fromStances = (rows: Stance[]) => {
     for (const r of rows) {
-      add('stance', r.stance_id)
+      out.set('stance:' + r.stance_id, { kind: 'stance', id: r.stance_id })
       if (r.participant_type !== 'other_person')
         add(r.participant_type === 'organization' ? 'organization' : 'member', r.participant)
       add('item', r.item_id)
@@ -272,31 +349,36 @@ export function relatedRefs(ref: SelectRef, source: Source = 'journalist'): Sele
   }
   const fromVisits = (rows: Visit[]) => {
     for (const v of rows) {
-      add('visit', v.visit_id)
-      add('trip', v.trip_id)
+      out.set('visit:' + v.visit_id, { kind: 'visit', id: v.visit_id })
+      out.set('trip:' + v.trip_id, { kind: 'trip', id: v.trip_id })
       add('place', v.place_id)
       add('member', v.person_id)
     }
   }
   const stancesWhere = (keep: (r: Stance) => boolean) =>
-    db.stances.filter((r) => keep(r) && visible(r, source))
+    db.stances.filter((r) => keep(r) && stanceInScope(r, q))
+  const itemsWhere = (keep: (r: (typeof db.items)[number]) => boolean) => {
+    for (const it of db.items) if (keep(it)) add('item', it.item_id)
+  }
   switch (ref.kind) {
-    case 'member':
-      fromStances(getStances({ source, members: [ref.id] }))
-      for (const t of getTrips({ source, members: [ref.id] })) add('trip', t.trip_id)
-      fromVisits(getVisits({ source, members: [ref.id] }))
+    case 'member': {
+      const mq = { ...q, members: narrow(q.members, ref.id) }
+      fromStances(stancesWhere((r) => r.participant === ref.id))
+      for (const t of getTrips(mq)) out.set('trip:' + t.trip_id, { kind: 'trip', id: t.trip_id })
+      fromVisits(getVisits(mq))
       break
+    }
     case 'organization':
       fromStances(stancesWhere((r) => r.participant === ref.id))
       break
     case 'meeting': {
-      const no = Number(ref.id.split('_')[1])
-      for (const it of db.items) if (it.meeting_no === no && visible(it, source)) add('item', it.item_id)
+      const no = meetingNo(ref.id)
+      itemsWhere((it) => it.meeting_no === no)
       fromStances(stancesWhere((r) => r.meeting_no === no))
       break
     }
     case 'topic':
-      for (const it of db.items) if (it.topic_id === ref.id && visible(it, source)) add('item', it.item_id)
+      itemsWhere((it) => it.topic_id === ref.id)
       fromStances(stancesWhere((r) => r.topic_id === ref.id))
       break
     case 'item': {
@@ -314,18 +396,20 @@ export function relatedRefs(ref: SelectRef, source: Source = 'journalist'): Sele
     }
     case 'stance':
       fromStances([getEvidence('stance', ref.id, source)!])
+      out.delete('stance:' + ref.id)
       break
     case 'place':
-      fromVisits(getVisits({ source, places: [ref.id] }))
+      fromVisits(getVisits({ ...q, places: narrow(q.places, ref.id) }))
       for (const p of db.item_places) if (p.place_id === ref.id && visible(p, source)) add('item', p.item_id)
       break
     case 'trip':
       add('member', getEvidence('trip', ref.id, source)!.person_id)
-      fromVisits(getVisits({ source, tripIds: [ref.id] }))
+      fromVisits(getVisits({ ...q, tripIds: narrow(q.tripIds, ref.id) }))
+      out.delete('trip:' + ref.id)
       break
     case 'visit': {
       const v = getEvidence('visit', ref.id, source)!
-      add('trip', v.trip_id)
+      out.set('trip:' + v.trip_id, { kind: 'trip', id: v.trip_id })
       add('place', v.place_id)
       add('member', v.person_id)
       break

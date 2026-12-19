@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import { scaleLinear } from 'd3'
 import { ArrowRight, ChartNoAxesColumn, Check } from '@lucide/vue'
-import { useInvestigation } from '../../shared/store'
-import { signed, sourceName, shortName } from '../../shared/labels'
+import { baseRoster, useInvestigation } from '../../shared/store'
+import { comparisonNotice, directionName, signed, sourceName, shortName } from '../../shared/labels'
+import { comparisonIssue, direction, rosterSummary } from '../../shared/analytics'
 
 const store = useInvestigation()
 const scale = scaleLinear().domain([0, 2]).range([0, 50]).clamp(true)
@@ -12,12 +13,34 @@ function mode(weighting: 'record' | 'meeting') {
   store.change(weighting === 'record' ? '逐条等权' : '同人同场同行业合并', { weighting })
 }
 const robust = computed(() => store.robustness)
-const verdict = computed(() => {
+const verdict = computed(() => directionName[direction(robust.value)])
+const issue = computed(() => comparisonIssue(store.current))
+const weightingNote = computed(() => {
+  if (store.state.memberEqual) {
+    const unitName = unit.value === '条' ? '记录' : '场次'
+    return `先按${unitName}求个人各行业均分，再对可配对委员等权`
+  }
+  return unit.value === '条' ? '每条有效参与记录权重相同' : '同人、同场、同行业先取均值，再按组等权'
+})
+const samples = computed(() => {
+  if (!store.simulation || !store.state.roster) return []
+  const equal = store.state.memberEqual
+  return [
+    { label: '原名单', ...rosterSummary(store.simulation.before, baseRoster, equal) },
+    { label: '模拟名单', ...rosterSummary(store.simulation.after, store.state.roster, equal) },
+  ]
+})
+const tally = computed(() => {
   const r = robust.value
-  if (!r.comparable) return '全部口径均不可比'
-  if (r.positive === r.comparable) return '方向稳定：旅游较高'
-  if (r.negative === r.comparable) return '方向稳定：渔业较高'
-  return '方向随口径改变'
+  return [
+    ['旅游较高', r.positive],
+    ['渔业较高', r.negative],
+    ['相等', r.zero],
+    ['不可比', r.total - r.comparable],
+  ]
+    .filter(([label, n]) => n || label === '旅游较高' || label === '渔业较高')
+    .map(([label, n]) => label + ' ' + n + ' 种')
+    .join('、')
 })
 </script>
 
@@ -28,7 +51,7 @@ const verdict = computed(() => {
       <div class="seg">
         <button :aria-pressed="unit === '条'" @click="mode('record')">逐条等权</button>
         <button
-          title="同一委员、同一场会议、同一行业先求均值，再让各组等权"
+          title="同一委员、同一场会议、同一行业先求均值。开启委员等权时，先在每人各行业内按场次平均"
           :aria-pressed="unit === '组'"
           @click="mode('meeting')"
         >
@@ -38,9 +61,7 @@ const verdict = computed(() => {
     </div>
     <p class="caption">
       旅游均分 − 渔业均分
-      <span class="help-label">{{
-        unit === '条' ? '每条有效参与记录权重相同' : '同一委员、同场、同行业先取均值'
-      }}{{ store.state.memberEqual ? '，再按委员等权' : '' }}</span>
+      <span class="help-label">{{ weightingNote }}</span>
     </p>
     <div class="score-grid score-axis">
       <span>来源</span>
@@ -117,26 +138,41 @@ const verdict = computed(() => {
           type="checkbox"
           :checked="store.state.memberEqual"
           @change="
-            store.change(store.state.memberEqual ? '按记录计权' : '每位委员等权', {
+            store.change(store.state.memberEqual ? '取消委员等权' : '每位委员等权', {
               memberEqual: !store.state.memberEqual,
             })
           "
         />每位委员等权</label
       >
-      <small v-if="store.state.memberEqual" class="help-label"
-        >纳入 {{ store.current.comparable.length }} 人：{{ store.current.comparable.map(shortName).join('、') || '无' }}</small
-      >
+      <small v-if="store.state.memberEqual" class="help-label">
+        {{ sourceName[store.state.source] }}纳入 {{ store.current.comparable.length }} 人
+        {{ store.current.comparable.map(shortName).join('、') }}
+      </small>
     </div>
-    <p class="robustness" data-testid="robustness" :title="'最小 ' + signed(robust.min) + '，最大 ' + signed(robust.max)">
-      <b>{{ verdict }}</b>　16 种口径中旅游较高 {{ robust.positive }} 种、渔业较高 {{ robust.negative }} 种{{
-        robust.total - robust.comparable ? '、不可比 ' + (robust.total - robust.comparable) + ' 种' : ''
-      }}，范围 {{ signed(robust.min) }} 至 {{ signed(robust.max) }}
+    <p
+      class="robustness"
+      data-testid="robustness"
+      :title="'最小 ' + signed(robust.min) + '，最大 ' + signed(robust.max)"
+    >
+      <b>当前来源 · {{ sourceName[store.state.source] }}{{ store.simulation ? '（不含名单模拟）' : '' }}　{{ verdict }}</b>
+      {{ robust.total }} 种口径中{{ tally }}<template v-if="robust.comparable">，范围 {{ signed(robust.min) }} 至 {{ signed(robust.max) }}</template>
     </p>
-    <p class="notice" v-if="store.current.gap === null">至少一个行业没有有效评分，分差不可比。</p>
+    <p class="notice" v-if="issue">{{ comparisonNotice[issue] }}</p>
     <div v-if="store.simulation" class="sim-line" data-testid="simulation">
-      <span>名单模拟</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b
+      <span>名单模拟 · 记者版</span>旅游方原名单 <b>{{ signed(store.simulation.before.gap) }}</b
       ><ArrowRight /><b>{{ signed(store.simulation.after.gap) }}</b>
       <button class="plain" @click="store.setRoster(null)">退出模拟</button>
+      <small v-for="s in samples" :key="s.label" class="sample" :class="{ 'sim-excluded': s.excluded.length }">
+        {{ s.label }}实际计入 {{ s.count }} / {{ s.people.length }} 人
+        <template v-if="s.excluded.length">，未计入 {{ s.excluded.map((p) => shortName(p.name)).join('、') }}</template>
+        <template v-if="s.issue">。{{ comparisonNotice[s.issue] }}</template>
+      </small>
     </div>
   </section>
 </template>
+
+<style scoped>
+.sample {
+  flex-basis: 100%;
+}
+</style>

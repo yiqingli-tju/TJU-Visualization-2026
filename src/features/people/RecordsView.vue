@@ -4,18 +4,14 @@ import { ChevronRight, ChevronLeft, Search, FileText, X, Route } from '@lucide/v
 import { useInvestigation } from '../../shared/store'
 import { topicName, signed, sectorName, sourceName } from '../../shared/labels'
 import { reasons } from '../../shared/analytics'
-import { getStances, visible } from '../../shared/data'
+import { getStances } from '../../shared/data'
 const store = useInvestigation()
 const size = 6
 const page = computed(() =>
   Math.max(0, Math.floor(store.records.findIndex((r) => r.id === store.selected?.id) / size)),
 )
 const rows = computed(() => store.records.slice(page.value * size, (page.value + 1) * size))
-const summary = computed(() =>
-  reasons(
-    getStances(store.detailQuery).filter((r) => !store.state.missing || !visible(r, store.state.source)),
-  ),
-)
+const summary = computed(() => reasons(getStances(store.detailQuery)))
 const search = ref('')
 watch(
   () => store.state,

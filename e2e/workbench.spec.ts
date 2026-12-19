@@ -7,6 +7,12 @@ const person = (p: Page, name: string) => p.locator('[data-member="' + name + '"
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const errors = new WeakMap<Page, string[]>()
 
+async function highlightFerry(p: Page) {
+  const place = p.locator('[data-place="Haacklee Ferry Terminal"]')
+  await p.locator('.stops details').filter({ has: place }).locator('summary').click()
+  await place.click()
+}
+
 test.beforeEach(async ({ page: p }) => {
   const issues: string[] = []
   errors.set(p, issues)
@@ -151,8 +157,7 @@ test('四个口径开关与 16 种口径汇总', async ({ page: p }) => {
 test('从证据高亮一个地点，委员表同步标出相关委员，统计不变', async ({ page: p }) => {
   await button(p, '行程记录').click()
   await p.locator('[data-record=trip_0]').click()
-  await p.locator('.stops details').evaluateAll((ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)))
-  await p.locator('[data-place="Haacklee Ferry Terminal"]').click()
+  await highlightFerry(p)
   await expect(p.getByTestId('selection-chip')).toContainText('高亮')
   await expect(p.locator('[data-member][data-mark=related]')).toHaveCount(6)
   await expect(p.locator('[data-score=journalist]')).toContainText('+0.142')
@@ -162,6 +167,118 @@ test('从证据高亮一个地点，委员表同步标出相关委员，统计�
   await expect(p.locator('[data-member][data-mark]')).toHaveCount(0)
   await p.getByTestId('selection-chip').click()
   await expect(p.getByTestId('selection-chip')).toHaveCount(0)
+})
+
+test('锁定 FILAH 行程后，码头高亮只关联锁定样本内的三人', async ({ page: p }) => {
+  await source(p, 'FILAH').click()
+  await button(p, '锁定行程').click()
+  await source(p, 'journalist').click()
+  await expect(p.locator('.activity-info')).toContainText('锁定 189')
+  await p.locator('[data-record=trip_0]').click()
+  await highlightFerry(p)
+  const related = p.locator('[data-member][data-mark=related]')
+  await expect(related).toHaveCount(3)
+  for (const name of ['Simone Kat', 'Carol Limpet', 'Seal']) {
+    await expect(person(p, name)).toHaveAttribute('data-mark', 'related')
+  }
+  await expect(p.getByTestId('totals').locator('span').last()).toHaveText('771')
+  await button(p, '解除锁定').click()
+  await expect(related).toHaveCount(6)
+})
+
+test('并集补证可以高亮 Tante，但不改变并集样本和分差', async ({ page: p }) => {
+  await source(p, 'union').click()
+  const extra = p.getByLabel('仅看记者版新增表态')
+  await extra.check()
+  await expect(p.locator('.evidence .record-title')).toContainText('Tante Titan')
+  await button(p, '高亮相关').click()
+  await expect(p.locator('[data-record][aria-pressed=true]')).toHaveAttribute('data-mark', 'direct')
+  await expect(person(p, 'Tante Titan')).toHaveAttribute('data-mark', 'related')
+  await expect(p.locator('[data-score=union]')).toContainText('+0.170')
+  await expect(p.locator('.record-controls')).toContainText('54 条')
+  await extra.uncheck()
+  await expect(p.locator('.record-controls')).toContainText('120 条')
+  await expect(p.locator('[data-member][data-mark]')).toHaveCount(0)
+})
+
+test('只选海鲜节时区分零分差与不可比，不误报方向改变', async ({ page: p }) => {
+  await button(p, '筛选条件').click()
+  await p.getByLabel('议题', { exact: true }).selectOption('seafood_festival')
+  await button(p, '应用筛选').click()
+  const summary = p.getByTestId('robustness')
+  await expect(summary).toContainText('所有可比口径下两行业相等')
+  await expect(summary).toContainText('相等 8 种、不可比 8 种')
+  await expect(p.locator('[data-score=journalist]')).toContainText('不可比')
+  await p.getByLabel('海鲜节两边都算').check()
+  await expect(p.locator('[data-score=journalist]')).toContainText('0.000')
+  await expect(summary).toContainText('相等 8 种、不可比 8 种')
+})
+
+test('第 10 场两行业各有评分，Carol 和 Ed 无人同时具备两侧记录', async ({ page: p }) => {
+  await button(p, '筛选条件').click()
+  await p.getByRole('checkbox', { name: 'Carol Limpet' }).check()
+  await p.getByRole('checkbox', { name: 'Ed Helpsford' }).check()
+  await p.getByLabel('场次', { exact: true }).selectOption('10')
+  await button(p, '应用筛选').click()
+  await expect(p.locator('[data-score=journalist]')).toContainText('−0.500')
+  await p.getByLabel('每位委员等权').check()
+  await expect(p.locator('[data-score=journalist]')).toContainText('不可比')
+  await expect(p.locator('.scores')).toContainText('没有委员同时具备两行业的有效评分')
+})
+
+test('模拟名单与原名单分别标明实际计入人数', async ({ page: p }) => {
+  await p.getByLabel('每位委员等权').check()
+  await button(p, '模拟换人').click()
+  for (const name of ['Seal', 'Ed Helpsford']) await p.getByRole('checkbox', { name }).uncheck()
+  for (const name of ['Carol Limpet', 'Tante Titan']) await p.getByRole('checkbox', { name }).check()
+  await expect(p.getByTestId('participation')).toContainText('实际计入 1 / 3 人')
+  await expect(p.getByTestId('participation-before')).toContainText('实际计入 3 / 3 人')
+  await button(p, '应用模拟').click()
+  const result = p.getByTestId('simulation')
+  await expect(result).toContainText('−1.350')
+  await expect(result).toContainText('原名单实际计入 3 / 3 人')
+  await expect(result).toContainText('模拟名单实际计入 1 / 3 人')
+  await expect(result).toContainText('未计入 Carol、Tante')
+  await expect(p.getByTestId('robustness')).toContainText('记者版')
+  await expect(p.locator('.scope-toggles')).toContainText('纳入 4 人')
+})
+
+test('旧快照保存后刷新不重复，删除后再刷新不恢复', async ({ page: p }) => {
+  await p.evaluate(() => {
+    const version = 'oceanus:d60817f:v1'
+    const state = {
+      source: 'FILAH',
+      focus: null,
+      lock: null,
+      roster: null,
+      weighting: 'record',
+      excludeHousing: false,
+      tab: 'stance',
+      activityMode: 'counts',
+      missing: false,
+      search: '',
+      recordId: null,
+      filters: { members: [], topic: '', meeting: 0, from: '', to: '', place: '' },
+    }
+    const legacy = { version, name: '旧调查', createdAt: 1, steps: [{ label: '渔业方', state }] }
+    localStorage.setItem(version + ':snapshots', JSON.stringify([legacy]))
+  })
+  await p.reload()
+  await button(p, '保存快照').click()
+  await button(p, '恢复').click()
+  await expect(p.locator('.record-controls')).toContainText('78 条')
+  await button(p, '保存快照').click()
+  await p.getByLabel('快照名称').fill('新调查')
+  await button(p, '保存当前状态').click()
+  await p.reload()
+  await button(p, '保存快照').click()
+  await expect(p.locator('.saved strong')).toHaveText(['新调查', '旧调查'])
+  const remove = p.locator('.saved').filter({ hasText: '旧调查' }).getByRole('button', { name: '删除快照' })
+  await remove.click()
+  await remove.click()
+  await p.reload()
+  await button(p, '保存快照').click()
+  await expect(p.locator('.saved strong')).toHaveText(['新调查'])
 })
 
 test('手机宽度与小屏电脑均可点选，页面没有横向溢出', async ({ page: p }) => {

@@ -50,7 +50,8 @@ const selectionLabel = computed(() => {
     parts.push(
       s.timeBrush[0].slice(5, 16) + ' 至 ' + s.timeBrush[1].slice(5, 16) + '（' + store.selection.brushed + ' 条到访）',
     )
-  const hidden = store.selection.hidden ? '，其中 ' + store.selection.hidden + ' 个在本来源不可见' : ''
+  const range = s.missing || s.lock || store.filterCount ? '当前范围' : '本来源'
+  const hidden = store.selection.hidden ? '，其中 ' + store.selection.hidden + ' 个在' + range + '不可见' : ''
   return '高亮 ' + parts.join(' · ') + hidden
 })
 </script>

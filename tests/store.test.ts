@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { emptyFilters, useInvestigation } from '../src/shared/store'
+import { emptyFilters, maxSnapshotBytes, packSnapshot, useInvestigation } from '../src/shared/store'
 import { db } from '../src/shared/data'
 
 const teddy = 'Teddy Goldstein'
@@ -164,6 +164,68 @@ describe('模拟名单', () => {
 })
 
 describe('历史和快照', () => {
+  const reload = () => {
+    setActivePinia(createPinia())
+    return useInvestigation()
+  }
+
+  it('兼容 v1 文件和已混存的本地快照，重复保存或删除后刷新不再导入旧副本', () => {
+    const s = useInvestigation()
+    s.change('合并并排除住房', { weighting: 'meeting', excludeHousing: true })
+    const copy = s.capture('旧调查')
+    const legacy = {
+      ...copy,
+      version: 'oceanus:d60817f:v1',
+      steps: copy.steps.map(({ label, state }) => {
+        const { seafood, memberEqual, highlight, timeBrush, ...v1 } = state
+        return { label, state: v1 }
+      }),
+    }
+    s.reset()
+    s.restore(legacy)
+    expect(s.steps).toEqual(copy.steps)
+    const key = legacy.version + ':snapshots'
+    localStorage.setItem(key, JSON.stringify([legacy, null, { ...legacy, name: '另一份旧调查' }]))
+    localStorage.setItem(copy.version + ':snapshots', JSON.stringify([copy, copy, { steps: [] }]))
+    const first = reload()
+    expect(first.saved.map((r) => r.name)).toEqual(['旧调查', '另一份旧调查'])
+    expect(first.save('新调查')).toBe(true)
+    const next = reload()
+    expect(next.saved.map((r) => r.name)).toEqual(['新调查', '旧调查', '另一份旧调查'])
+    for (let i = 0; i < 3; i++) expect(next.forget(0)).toBe(true)
+    expect(reload().saved).toEqual([])
+    expect(JSON.parse(localStorage.getItem(key)!)[0]).toEqual(legacy)
+  })
+
+  it('首次只读到 v1 时，可直接删除且刷新后不再出现', () => {
+    const v1 = { ...useInvestigation().capture('待删除'), version: 'oceanus:d60817f:v1' }
+    localStorage.setItem(v1.version + ':snapshots', JSON.stringify([v1]))
+    const s = reload()
+    expect(s.saved).toHaveLength(1)
+    expect(s.forget(0)).toBe(true)
+    expect(reload().saved).toHaveLength(0)
+  })
+
+  it('高亮全部到访并锁定行程后，100 步仍可在导入上限内完整往返', () => {
+    const s = useInvestigation()
+    s.toggleLock()
+    s.select(db.visits.map((v) => ({ kind: 'visit', id: v.visit_id })))
+    for (let i = 0; i < 100; i++) s.change('定位 ' + i, { search: String(i) })
+    const snap = s.capture('全部到访')
+    const json = JSON.stringify(packSnapshot(snap))
+    expect(new Blob([JSON.stringify(snap)]).size).toBeGreaterThan(maxSnapshotBytes)
+    expect(new Blob([json]).size).toBeLessThanOrEqual(maxSnapshotBytes)
+    expect(s.save('全部到访')).toBe(true)
+    const reopened = reload()
+    expect(reopened.saved[0].steps).toHaveLength(100)
+    reopened.restore(JSON.parse(json))
+    expect(JSON.stringify(reopened.steps)).toBe(JSON.stringify(snap.steps))
+    const invalid = JSON.parse(json)
+    invalid.steps[0].state.highlight[0] = invalid.highlightRefs.length
+    expect(() => reopened.restore(invalid)).toThrow()
+    expect(reopened.state.search).toBe('99')
+  })
+
   it('浏览器存储不可用时仍可手动导出、恢复名单与计权', () => {
     vi.stubGlobal('localStorage', {
       getItem() {
@@ -258,6 +320,39 @@ describe('通用选择模型', () => {
     expect(s.marked('place', ferry)).toBeNull()
   })
 
+  it('锁定 FILAH 行程后切到记者版，高亮只在锁定范围内展开', () => {
+    const s = useInvestigation()
+    s.chooseSource('FILAH')
+    s.toggleLock()
+    s.chooseSource('journalist')
+    s.change('查看首条行程', { recordId: 'trip_0' })
+    s.select([{ kind: 'place', id: ferry }])
+    const members = db.members.map((m) => m.person_id).filter((m) => s.marked('member', m))
+    expect(members.sort()).toEqual(['Carol Limpet', 'Seal', 'Simone Kat'])
+    expect(db.visits.filter((v) => s.marked('visit', v.visit_id))).toHaveLength(81)
+    expect(s.marked('member', 'Teddy Goldstein')).toBeNull()
+    s.toggleLock()
+    expect(db.members.every((m) => s.marked('member', m.person_id) === 'related')).toBe(true)
+  })
+
+  it('补证模式下高亮记者版新增记录，筛选外的对象计入不可见', () => {
+    const s = useInvestigation()
+    s.chooseSource('union')
+    s.change('查看缺失表态', { missing: true })
+    const extra = s.records[0]
+    expect(extra.person).toBe('Tante Titan')
+    s.select([{ kind: 'stance', id: extra.id }])
+    expect(s.selection.hidden).toBe(0)
+    expect(s.marked('stance', extra.id)).toBe('direct')
+    expect(s.marked('member', 'Tante Titan')).toBe('related')
+    s.change('回到并集', { missing: false })
+    expect(s.selection.hidden).toBe(1)
+    s.applyFilters({ ...emptyFilters(), members: ['Seal'] })
+    s.select([{ kind: 'member', id: 'Teddy Goldstein' }])
+    expect(s.selection.hidden).toBe(1)
+    expect(s.marked('member', 'Teddy Goldstein')).toBeNull()
+  })
+
   it('时间刷选标出当天到访与相关委员，并与筛选条件叠加', () => {
     const s = useInvestigation()
     s.brushTime(['2040-07-03 00:00:00', '2040-07-03 23:59:59'])
@@ -269,6 +364,61 @@ describe('通用选择模型', () => {
     expect(s.marked('member', 'Teddy Goldstein')).toBeNull()
     s.clearSelection()
     expect(s.selection.active).toBe(false)
+  })
+
+  it('只看新增时，点击、悬停和时间刷选都排除原来源已有的记录', () => {
+    const s = useInvestigation()
+    s.chooseSource('union')
+    const old = s.records.find((r) => r.person === 'Seal')!
+    s.change('查看缺失表态', { missing: true })
+    s.select([{ kind: 'stance', id: old.id }])
+    expect(s.selection.hidden).toBe(1)
+    s.hover({ kind: 'member', id: 'Seal' })
+    expect(s.isHovered('stance', old.id)).toBe(false)
+    s.chooseSource('FILAH')
+    s.change('查看缺失行程', { tab: 'trip', missing: true })
+    const missing = new Set(s.records.map((r) => r.id))
+    expect(missing.size).toBe(153)
+    s.select([{ kind: 'trip', id: 'trip_0' }])
+    expect(s.selection.hidden).toBe(1)
+    s.brushTime(['2040-01-01 00:00:00', '2040-12-31 23:59:59'])
+    expect(s.selection.brushed).toBe(db.visits.filter((v) => missing.has(v.trip_id)).length)
+    expect(s.marked('trip', 'trip_0')).toBeNull()
+    expect(s.summary.trips).toBe(189)
+  })
+
+  it('刷选和导入都检查真实日历与时分秒，保留闰日和同一秒两个端点', () => {
+    const s = useInvestigation()
+    const leap = '2040-02-29 23:59:59'
+    s.brushTime([leap, leap])
+    const before = s.capture('闰日')
+    for (const bad of [
+      '2039-02-29 00:00:00',
+      '2040-02-31 00:00:00',
+      '2040-01-01 24:00:00',
+      '2040-01-01 23:60:00',
+      '2040-01-01 23:59:60',
+      '2040-01-01T23:59:59',
+    ]) {
+      const range: [string, string] = [bad, bad]
+      expect(() => s.brushTime(range)).toThrow()
+      const state = { ...s.state, timeBrush: range }
+      expect(() => s.restore({ ...before, steps: [{ label: '错误时间', state }] })).toThrow()
+      expect(s.steps).toEqual(before.steps)
+    }
+    const time = db.visits[0].time
+    s.brushTime([time, time])
+    expect(s.selection.brushed).toBe(db.visits.filter((v) => v.time === time).length)
+  })
+
+  it('回退、重置和恢复后不残留临时悬停', () => {
+    const s = useInvestigation()
+    const snap = s.capture('起点')
+    for (const action of [() => s.rewind(0), () => s.reset(), () => s.restore(snap)]) {
+      s.hover({ kind: 'member', id: 'Seal' })
+      action()
+      expect(s.hovered).toBeNull()
+    }
   })
 
   it('切换单个对象、写入历史、可从快照恢复，非法对象被拒绝', () => {

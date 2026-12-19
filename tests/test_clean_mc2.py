@@ -60,6 +60,11 @@ class CleanMC2Test(unittest.TestCase):
                 ring = g["coordinates"][0]
                 self.assertEqual(ring[0], ring[-1])
                 self.assertEqual(len(ring), len(raw[f["properties"]["name"]]["coordinates"][0]))
+                # D3 约定外环顺时针，即经纬度平面上的有向面积为负。
+                area = sum(ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1] for i in range(len(ring) - 1))
+                self.assertLess(area, 0, f["properties"]["name"])
+                raw_ring = raw[f["properties"]["name"]]["coordinates"][0]
+                self.assertEqual(sorted(map(tuple, ring)), sorted((round(x, 6), round(y, 6)) for x, y in raw_ring))
         west, south, east, north = self.basemap["bbox"]
         for p in self.tables["places"]:
             if p["lon"] is None:

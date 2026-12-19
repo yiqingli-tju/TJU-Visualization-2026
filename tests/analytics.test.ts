@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { activity, multiverse, reasons, score, simulate, specifications } from '../src/shared/analytics'
+import {
+  activity,
+  comparisonIssue,
+  direction,
+  multiverse,
+  participation,
+  reasons,
+  rosterSummary,
+  score,
+  simulate,
+  specifications,
+} from '../src/shared/analytics'
 import { db, getStances, getTrips } from '../src/shared/data'
 import type { Source } from '../src/shared/types'
 
@@ -171,7 +182,33 @@ describe('口径补全与多元宇宙检验', () => {
     const both = score(journalist, { ...record, seafood: 'both', memberEqual: true })
     expect(both.gap).toBeCloseTo(-0.191, 3)
     expect(both.comparable).toHaveLength(6)
-    expect(score(journalist, { ...meeting, excludeHousing: true, memberEqual: true }).gap).toBeCloseTo(-0.168, 3)
+    expect(score(journalist, { ...meeting, excludeHousing: true, memberEqual: true }).gap).toBeCloseTo(
+      -0.168,
+      3,
+    )
+  })
+
+  it('两侧评分都存在但由不同委员提供，等权时应说明无法配对', () => {
+    const rows = getStances({ ...all, members: ['Carol Limpet', 'Ed Helpsford'], meetings: [10] })
+    const pooled = score(rows, record)
+    expect(pooled).toMatchObject({ tourism: { count: 2 }, fishing: { count: 2 }, gap: -0.5 })
+    expect(comparisonIssue(pooled)).toBeNull()
+    const paired = score(rows, { ...record, memberEqual: true })
+    expect(paired).toMatchObject({ comparable: [], tourism: { count: 0 }, fishing: { count: 0 }, gap: null })
+    expect(comparisonIssue(paired)).toBe('unpaired')
+  })
+
+  it('区分单边缺值、双边缺值和可比的零分差', () => {
+    const seafood = getStances({ ...all, topics: ['seafood_festival'] })
+    const housing = getStances({ ...all, topics: ['affordable_housing'] })
+    for (const memberEqual of [false, true]) {
+      const options = { ...record, memberEqual }
+      expect(comparisonIssue(simulate(['Carol Limpet'], options))).toBe('no-fishing')
+      expect(comparisonIssue(score(housing, options))).toBe('no-tourism')
+      expect(comparisonIssue(score(housing, { ...options, excludeHousing: true }))).toBe('empty')
+      expect(comparisonIssue(score(seafood, options))).toBe('empty')
+      expect(comparisonIssue(score(seafood, { ...options, seafood: 'both' }))).toBeNull()
+    }
   })
 
   it('列出 16 种组合，固定维度后只展开其余维度', () => {
@@ -193,11 +230,62 @@ describe('口径补全与多元宇宙检验', () => {
     expect(m.max).toBeCloseTo(max, 3)
   })
 
+  it('方向判断把分差为零单独计数，不误判为方向改变', () => {
+    // 只看海鲜节：排除海鲜节的 8 种不可比，两边都算的 8 种两行业相等。
+    const seafood = multiverse(getStances({ source: 'journalist', topics: ['seafood_festival'] }))
+    expect(seafood).toMatchObject({ positive: 0, negative: 0, zero: 8, comparable: 8 })
+    expect(direction(seafood)).toBe('equal')
+    expect(direction(multiverse(getStances({ source: 'journalist' })))).toBe('mixed')
+    expect(direction(multiverse(getStances({ source: 'TROUT' })))).toBe('fishing')
+    expect(direction(multiverse(getStances({ source: 'FILAH' })))).toBe('tourism')
+    expect(direction({ comparable: 0, positive: 0, negative: 0, zero: 0 })).toBe('none')
+    expect(direction({ comparable: 3, positive: 2, negative: 0, zero: 1 })).toBe('tourism-or-equal')
+    expect(direction({ comparable: 3, positive: 0, negative: 1, zero: 2 })).toBe('fishing-or-equal')
+  })
+
+  it('每位委员等权时说明实际计入的人和被排除的原因', () => {
+    const roster = ['Carol Limpet', 'Tante Titan', 'Teddy Goldstein']
+    const equal = simulate(roster, { ...record, memberEqual: true })
+    expect(equal.gap).toBeCloseTo(-1.35, 3)
+    expect(equal.comparable).toEqual(['Teddy Goldstein'])
+    expect(rosterSummary(simulate(baseline, { ...record, memberEqual: true }), baseline, true)).toMatchObject(
+      {
+        count: 3,
+        excluded: [],
+        issue: null,
+      },
+    )
+    expect(rosterSummary(equal, roster, true)).toMatchObject({
+      count: 1,
+      excluded: [{ name: 'Carol Limpet' }, { name: 'Tante Titan' }],
+      issue: null,
+    })
+    expect(participation(equal, roster, true)).toEqual([
+      { name: 'Carol Limpet', tourism: 11, fishing: 0, included: false, note: '缺少渔业单行业有效评分' },
+      { name: 'Tante Titan', tourism: 17, fishing: 0, included: false, note: '缺少渔业单行业有效评分' },
+      { name: 'Teddy Goldstein', tourism: 6, fishing: 10, included: true, note: null },
+    ])
+    const pooled = simulate(roster, record)
+    expect(participation(pooled, roster, false).map((p) => [p.included, p.note])).toEqual([
+      [true, '只计入旅游一侧'],
+      [true, '只计入旅游一侧'],
+      [true, null],
+    ])
+    // 雕像议题没有行业标签，Seal 在这个范围内没有可计入的记录。
+    const statue = simulate(['Seal'], record, { topics: ['statue_john_smoth'] })
+    expect(participation(statue, ['Seal'], false)[0]).toMatchObject({
+      included: false,
+      note: '没有可计入的单行业有效评分',
+    })
+  })
+
   it('样本不足时计为不可比，不计入正负', () => {
     const m = multiverse(getStances({ source: 'journalist', members: ['Carol Limpet'] }))
     expect(m.total).toBe(16)
     // Carol 的渔业评分只来自海鲜节，排除海鲜节的 8 种组合不可比。
     expect(m.comparable).toBe(8)
-    expect(m.runs.filter((r) => r.score.gap === null).every((r) => r.options.seafood === 'exclude')).toBe(true)
+    expect(m.runs.filter((r) => r.score.gap === null).every((r) => r.options.seafood === 'exclude')).toBe(
+      true,
+    )
   })
 })

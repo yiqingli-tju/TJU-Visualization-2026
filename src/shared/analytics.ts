@@ -45,6 +45,8 @@ export interface Score {
   excludedHousing: number
   /** seafood 为 both 时同时计入两个行业的海鲜节记录数。 */
   seafoodBoth: number
+  /** 每位委员在当前口径下可计入两个行业的记录数，未经 memberEqual 过滤。用于说明谁实际参与了计算。 */
+  byMember: Record<string, { tourism: number; fishing: number }>
 }
 
 // 合并两方或补回记录时，同一源边只能进入分母一次。
@@ -102,7 +104,12 @@ export function score(rows: readonly Stance[], options: ScoreOptions): Score {
     const keep = new Set(comparable)
     const side = (means: Map<string, number>, records: typeof t.records): SectorScore => {
       const ids = records.filter((r) => keep.has(r.person)).map((r) => r.id)
-      return { mean: average(comparable.map((p) => means.get(p)!)), count: ids.length, groups: keep.size, ids }
+      return {
+        mean: average(comparable.map((p) => means.get(p)!)),
+        count: ids.length,
+        groups: keep.size,
+        ids,
+      }
     }
     tourism = side(tp, t.records)
     fishing = side(fp, f.records)
@@ -116,12 +123,19 @@ export function score(rows: readonly Stance[], options: ScoreOptions): Score {
     tourism = side(t)
     fishing = side(f)
   }
+  const byMember: Score['byMember'] = {}
+  for (const [side, c] of [
+    ['tourism', t],
+    ['fishing', f],
+  ] as const)
+    for (const r of c.records) (byMember[r.person] ??= { tourism: 0, fishing: 0 })[side]++
   return {
     gap: tourism.mean === null || fishing.mean === null ? null : tourism.mean - fishing.mean,
     tourism,
     fishing,
     ids: [...new Set([...tourism.ids, ...fishing.ids])],
     comparable,
+    byMember,
     mixed: members.filter((r) => r.sector === 'mixed').length,
     unlabelled: members.filter((r) => r.sector === 'unlabelled').length,
     missingSentiment: members.filter((r) => r.sentiment === null).length,
@@ -137,6 +151,60 @@ export function score(rows: readonly Stance[], options: ScoreOptions): Score {
           ).length
         : 0,
   }
+}
+
+export type ComparisonIssue = 'empty' | 'no-tourism' | 'no-fishing' | 'unpaired'
+
+/** 等权时两侧最终计数都可能是 0，须用配对前的有效记录区分缺数据和缺配对。 */
+export function comparisonIssue(result: Score): ComparisonIssue | null {
+  if (result.gap !== null) return null
+  const rows = Object.values(result.byMember)
+  if (!rows.length) return 'empty'
+  if (!rows.some((r) => r.tourism > 0)) return 'no-tourism'
+  if (!rows.some((r) => r.fishing > 0)) return 'no-fishing'
+  return 'unpaired'
+}
+
+export interface Participation {
+  name: string
+  tourism: number
+  fishing: number
+  /** 是否有记录进入分差。 */
+  included: boolean
+  /** 未计入或只计入一侧的原因。 */
+  note: string | null
+}
+
+/**
+ * 说明名单里每个人实际如何参与了分差：计入几条、是否被排除及原因。
+ * 例如每位委员等权时，缺少某一行业单独评分的委员不进入计算，分差可能只代表其中一人。
+ */
+export function participation(
+  result: Score,
+  roster: readonly string[],
+  memberEqual: boolean,
+): Participation[] {
+  return roster.map((name) => {
+    const c = result.byMember[name] ?? { tourism: 0, fishing: 0 }
+    if (!c.tourism && !c.fishing) return { name, ...c, included: false, note: '没有可计入的单行业有效评分' }
+    if (memberEqual && (!c.tourism || !c.fishing))
+      return {
+        name,
+        ...c,
+        included: false,
+        note: c.tourism ? '缺少渔业单行业有效评分' : '缺少旅游单行业有效评分',
+      }
+    if (!c.tourism || !c.fishing)
+      return { name, ...c, included: true, note: c.tourism ? '只计入旅游一侧' : '只计入渔业一侧' }
+    return { name, ...c, included: true, note: null }
+  })
+}
+
+/** 原名单和模拟名单各自使用独立的样本与计数，不能复用来源视图的分母。 */
+export function rosterSummary(result: Score, roster: readonly string[], memberEqual: boolean) {
+  const people = participation(result, roster, memberEqual)
+  const excluded = people.filter((p) => !p.included)
+  return { people, excluded, count: people.length - excluded.length, issue: comparisonIssue(result) }
 }
 
 /** 四个口径维度的全部取值。顺序固定，便于在图中按同一顺序排列。 */
@@ -199,6 +267,29 @@ export function simulate(
   filters: Pick<Query, 'meetings' | 'topics'> = {},
 ): Score {
   return score(getStances({ ...filters, source: 'journalist', members }), options)
+}
+
+/**
+ * 把 16 种口径的结果归为一个方向判断。分差为 0 单独计数，不算作任何一方较高，也不算方向改变。
+ * - none：全部不可比；equal：所有可比口径下都相等
+ * - tourism / fishing：所有可比口径同一方向
+ * - tourism-or-equal / fishing-or-equal：只出现一个方向和相等，没有反向
+ * - mixed：同时出现旅游较高和渔业较高，方向随口径改变
+ */
+export type Direction =
+  | 'none'
+  | 'equal'
+  | 'tourism'
+  | 'fishing'
+  | 'tourism-or-equal'
+  | 'fishing-or-equal'
+  | 'mixed'
+export function direction(m: Pick<Multiverse, 'comparable' | 'positive' | 'negative' | 'zero'>): Direction {
+  if (!m.comparable) return 'none'
+  if (m.positive && m.negative) return 'mixed'
+  if (m.positive) return m.zero ? 'tourism-or-equal' : 'tourism'
+  if (m.negative) return m.zero ? 'fishing-or-equal' : 'fishing'
+  return 'equal'
 }
 
 export interface Activity {

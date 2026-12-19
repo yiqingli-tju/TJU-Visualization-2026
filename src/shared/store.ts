@@ -2,7 +2,17 @@ import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { z } from 'zod'
 import { activity, multiverse, score, simulate } from './analytics'
-import { db, getEvidence, getStances, getTrips, getVisits, relatedRefs, selectableKinds, visible } from './data'
+import {
+  db,
+  getEvidence,
+  getStances,
+  getTrips,
+  getVisits,
+  inScope,
+  relatedRefs,
+  selectableCount,
+  selectableKinds,
+} from './data'
 import type { SelectableKind, SelectRef } from './data'
 import type { Query, Source } from './types'
 import { kindName, sourceName, sources, topicName } from './labels'
@@ -16,8 +26,13 @@ const source = z.enum(['TROUT', 'FILAH', 'union', 'journalist'])
 const selectRef = z
   .object({ kind: z.enum(selectableKinds), id })
   .refine((r) => !!getEvidence(r.kind, r.id), '高亮对象不存在')
-const stamp = z.string().regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+const calendarDate = z.iso.date()
+const stamp = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/)
+  .refine((value) => calendarDate.safeParse(value.slice(0, 10)).success)
 const refKey = (r: SelectRef) => r.kind + ':' + r.id
+export const maxSnapshotBytes = 2_000_000
 const filters = z
   .object({
     members: z
@@ -26,8 +41,8 @@ const filters = z
       .refine((a) => new Set(a).size === a.length),
     topic: z.string().refine((x) => !x || db.topics.some((t) => t.topic_id === x)),
     meeting: z.number().int().min(0).max(16),
-    from: z.union([z.literal(''), z.iso.date()]),
-    to: z.union([z.literal(''), z.iso.date()]),
+    from: z.union([z.literal(''), calendarDate]),
+    to: z.union([z.literal(''), calendarDate]),
     place: z.string().refine((x) => !x || db.places.some((p) => p.place_id === x)),
   })
   .refine((f) => !f.from || !f.to || f.to >= f.from)
@@ -66,7 +81,7 @@ const view = z
     // 高亮只标记对象，不改变样本和分母；与 filters 严格分开。
     highlight: z
       .array(selectRef)
-      .max(1000)
+      .max(selectableCount)
       .refine((a) => new Set(a.map(refKey)).size === a.length),
     timeBrush: z
       .tuple([stamp, stamp])
@@ -110,13 +125,91 @@ const snapshot = z.object({
 })
 export type Snapshot = z.infer<typeof snapshot>
 const storageKey = schemaVersion + ':snapshots'
-function readSaved(): Snapshot[] {
-  try {
-    const raw = localStorage.getItem(storageKey)
-    return raw ? z.array(snapshot).parse(JSON.parse(raw)) : []
-  } catch {
-    return []
+
+// 小快照保留可读的 v2 JSON。大快照只存一次对象表，各步分别保存对应下标，顺序不变。
+export function packSnapshot(s: Snapshot) {
+  if (new Blob([JSON.stringify(s)]).size <= maxSnapshotBytes) return s
+  const highlightRefs: SelectRef[] = []
+  const indices = new Map<string, number>()
+  function indexOf(ref: SelectRef) {
+    const key = refKey(ref)
+    if (!indices.has(key)) indices.set(key, highlightRefs.push(ref) - 1)
+    return indices.get(key)!
   }
+  const steps = s.steps.map(({ label, state }) => ({
+    label,
+    state: { ...state, highlight: state.highlight.map(indexOf) },
+  }))
+  return { ...s, steps, highlightRefs }
+}
+
+const compact = z.object({
+  highlightRefs: z.array(selectRef).min(1).max(selectableCount),
+  steps: z
+    .array(
+      z.object({
+        label: id,
+        state: z.looseObject({ highlight: z.array(z.int().nonnegative()).max(selectableCount) }),
+      }),
+    )
+    .min(1)
+    .max(100),
+})
+
+// v1 快照（e4e07ae）没有口径开关和高亮字段。导入或读取本地快照时补上默认值，再按当前版本校验。
+const legacyVersion = 'oceanus:d60817f:v1'
+const addedInV2 = { seafood: 'exclude', memberEqual: false, highlight: [], timeBrush: null }
+export function upgradeSnapshot(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || !('version' in raw)) return raw
+  if (raw.version === schemaVersion && 'highlightRefs' in raw) {
+    const packed = compact.safeParse(raw)
+    if (!packed.success) return null
+    const { steps, highlightRefs } = packed.data
+    return {
+      ...raw,
+      steps: steps.map(({ label, state }) => ({
+        label,
+        state: { ...state, highlight: state.highlight.map((i) => highlightRefs[i]) },
+      })),
+    }
+  }
+  if (raw.version !== legacyVersion) return raw
+  const steps = (raw as { steps?: unknown }).steps
+  return {
+    ...raw,
+    version: schemaVersion,
+    steps: Array.isArray(steps)
+      ? steps.map((step) =>
+          step && typeof step === 'object' && 'state' in step
+            ? { ...step, state: { ...addedInV2, ...(step as { state: object }).state } }
+            : step,
+        )
+      : steps,
+  }
+}
+function readSaved(): Snapshot[] {
+  const read = (key: string): unknown => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '[]')
+    } catch {
+      return []
+    }
+  }
+  // 旧版 v2 数组可能已混入 v1 副本。首次成功写入后以新列表为准，空列表也不再回读 v1。
+  const current = read(storageKey)
+  const migrated = z.object({ snapshots: z.array(z.unknown()) }).safeParse(current)
+  const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+  const rows = migrated.success
+    ? migrated.data.snapshots
+    : [...asList(current), ...asList(read(legacyVersion + ':snapshots'))]
+  const unique = new Map<string, Snapshot>()
+  for (const raw of rows) {
+    const parsed = snapshot.safeParse(upgradeSnapshot(raw))
+    if (!parsed.success) continue
+    unique.set(JSON.stringify(parsed.data), parsed.data)
+    if (unique.size === 12) break
+  }
+  return [...unique.values()]
 }
 
 export function makeQuery(s: View, selectedSource = s.source): Query {
@@ -132,9 +225,14 @@ export function makeQuery(s: View, selectedSource = s.source): Query {
   }
 }
 
-function evidenceQuery(s: View): Query {
+function evidenceScope(s: View): Query {
   const q = makeQuery(s)
-  return { ...q, source: s.missing ? 'journalist' : s.source, members: s.focus ? [s.focus] : q.members }
+  return s.missing ? { ...q, source: 'journalist', missingFrom: s.source } : q
+}
+
+function evidenceQuery(s: View): Query {
+  const q = evidenceScope(s)
+  return s.focus ? { ...q, members: [s.focus] } : q
 }
 
 function recordList(s: View) {
@@ -144,14 +242,12 @@ function recordList(s: View) {
     !search || fields.join(' ').toLowerCase().includes(search)
   if (s.tab === 'trip') {
     return getTrips(q)
-      .filter((t) => (!s.missing || !visible(t, s.source)) && match([t.trip_id, t.person_id, t.date]))
+      .filter((t) => match([t.trip_id, t.person_id, t.date]))
       .map((t) => ({ kind: 'trip' as const, id: t.trip_id, person: t.person_id, row: t }))
   }
   return getStances(q)
-    .filter(
-      (r) =>
-        (!s.missing || !visible(r, s.source)) &&
-        match([r.stance_id, r.participant, r.topic_id, topicName[r.topic_id], r.reason, r.meeting_no]),
+    .filter((r) =>
+      match([r.stance_id, r.participant, r.topic_id, topicName[r.topic_id], r.reason, r.meeting_no]),
     )
     .sort((a, b) => a.meeting_no - b.meeting_no)
     .map((r) => ({ kind: 'stance' as const, id: r.stance_id, person: r.participant, row: r }))
@@ -211,10 +307,13 @@ export const useInvestigation = defineStore('investigation', () => {
       after: simulate(state.value.roster, options.value, query.value),
     }
   })
+  // 高亮与明细共用补证、行程锁定和筛选条件。焦点与文字查找只定位明细。
+  const highlightScope = computed(() => evidenceScope(state.value))
   // 高亮集合：直接选中的对象记为 direct，按业务语义展开的相关对象记为 related。
-  // 只计当前来源可见的对象；切换来源时保留 ID，不可见的计入 hidden。
+  // 只标出范围内的对象；切换来源或改筛选时保留 ID，范围外的计入 hidden。
   const selection = computed(() => {
     const s = state.value
+    const scope = highlightScope.value
     const marks = new Map<string, Mark>()
     const mark = (r: SelectRef, m: Mark) => {
       const k = refKey(r)
@@ -222,22 +321,22 @@ export const useInvestigation = defineStore('investigation', () => {
     }
     let hidden = 0
     for (const ref of s.highlight) {
-      if (!getEvidence(ref.kind, ref.id, s.source)) {
+      if (!inScope(ref, scope)) {
         hidden++
         continue
       }
       mark(ref, 'direct')
-      for (const r of relatedRefs(ref, s.source)) mark(r, 'related')
+      for (const r of relatedRefs(ref, scope)) mark(r, 'related')
     }
     let brushed = 0
     if (s.timeBrush) {
       const [from, to] = s.timeBrush
-      for (const v of getVisits(query.value)) {
+      for (const v of getVisits(scope)) {
         if (v.time < from || v.time > to) continue
         brushed++
         const ref = { kind: 'visit', id: v.visit_id } as const
         mark(ref, 'direct')
-        for (const r of relatedRefs(ref, s.source)) mark(r, 'related')
+        for (const r of relatedRefs(ref, scope)) mark(r, 'related')
       }
     }
     return { marks, hidden, brushed, active: s.highlight.length > 0 || s.timeBrush !== null }
@@ -249,8 +348,8 @@ export const useInvestigation = defineStore('investigation', () => {
   const hovered = shallowRef<SelectRef | null>(null)
   const hoverMarks = computed(() => {
     const ref = hovered.value
-    if (!ref || !getEvidence(ref.kind, ref.id, state.value.source)) return new Set<string>()
-    return new Set([refKey(ref), ...relatedRefs(ref, state.value.source).map(refKey)])
+    if (!ref || !inScope(ref, highlightScope.value)) return new Set<string>()
+    return new Set([refKey(ref), ...relatedRefs(ref, highlightScope.value).map(refKey)])
   })
   function hover(ref: SelectRef | null) {
     hovered.value = ref
@@ -276,6 +375,7 @@ export const useInvestigation = defineStore('investigation', () => {
   })
 
   function change(label: string, patch: Partial<View>) {
+    id.parse(label)
     const next = view.parse({ ...state.value, ...patch })
     const moved = reconcile(next)
     if (JSON.stringify(next) === JSON.stringify(state.value)) return
@@ -351,10 +451,12 @@ export const useInvestigation = defineStore('investigation', () => {
     change(roster ? '模拟名单 · ' + roster.join(' / ') : '退出名单模拟', { roster })
   }
   function reset() {
+    hover(null)
     change('重置调查', initial())
   }
   function rewind(index: number) {
     if (steps.value[index]) {
+      hover(null)
       selectionChanged.value = false
       steps.value = steps.value.slice(0, index + 1)
     }
@@ -365,7 +467,7 @@ export const useInvestigation = defineStore('investigation', () => {
   function persist(list: Snapshot[]) {
     saved.value = list
     try {
-      localStorage.setItem(storageKey, JSON.stringify(list))
+      localStorage.setItem(storageKey, JSON.stringify({ snapshots: list.map(packSnapshot) }))
       return true
     } catch {
       return false
@@ -378,8 +480,9 @@ export const useInvestigation = defineStore('investigation', () => {
     return persist(saved.value.filter((_, i) => i !== index))
   }
   function restore(raw: unknown) {
-    const valid = snapshot.parse(raw)
+    const valid = snapshot.parse(upgradeSnapshot(raw))
     for (const step of valid.steps) reconcile(step.state)
+    hover(null)
     selectionChanged.value = false
     steps.value = valid.steps
   }
@@ -396,6 +499,7 @@ export const useInvestigation = defineStore('investigation', () => {
     profiles,
     simulation,
     selection,
+    highlightScope,
     marked,
     hovered,
     isHovered,

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { Download, Upload, Trash2, History, Save, ArrowUpRight } from '@lucide/vue'
 import DialogFrame from './DialogFrame.vue'
-import { useInvestigation, type Snapshot } from '../store'
+import { maxSnapshotBytes, packSnapshot, useInvestigation, type Snapshot } from '../store'
 import { sourceName } from '../labels'
 
 const store = useInvestigation()
@@ -33,8 +33,13 @@ function save() {
   confirmDelete.value = undefined
 }
 function download(s: Snapshot) {
+  const file = new Blob([JSON.stringify(packSnapshot(s))], { type: 'application/json' })
+  if (file.size > maxSnapshotBytes) {
+    message.value = '快照超过 2 MB，无法在工作台重新导入。请缩小高亮范围后另存。'
+    return
+  }
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+  link.href = URL.createObjectURL(file)
   link.download = 'oceanus-' + s.createdAt + '.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -45,11 +50,11 @@ async function upload(e: Event) {
   if (!file) return
   input.value = ''
   try {
-    if (file.size > 2_000_000) throw Error()
+    if (file.size > maxSnapshotBytes) throw Error()
     store.restore(JSON.parse(await file.text()))
     dialog.value?.close()
   } catch {
-    message.value = '无法导入，请选择同一数据版本导出的快照 JSON。'
+    message.value = '无法导入，请选择本工作台导出的快照 JSON（不超过 2 MB）。'
   }
 }
 function remove(i: number) {

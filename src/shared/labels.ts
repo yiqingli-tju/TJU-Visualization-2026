@@ -1,5 +1,6 @@
 import type { Sector, Source } from './types'
 import type { SelectableKind } from './data'
+import type { ComparisonIssue, Direction } from './analytics'
 
 export const sources: Source[] = ['TROUT', 'FILAH', 'union', 'journalist']
 export const sourceName: Record<Source, string> = {
@@ -41,6 +42,21 @@ export const kindName: Record<SelectableKind, string> = {
   place: '地点',
   trip: '行程',
   visit: '到访',
+}
+export const comparisonNotice: Record<ComparisonIssue, string> = {
+  empty: '两个行业均无有效评分，分差不可比。',
+  'no-tourism': '缺少旅游业有效评分，分差不可比。',
+  'no-fishing': '缺少渔业有效评分，分差不可比。',
+  unpaired: '没有委员同时具备两行业的有效评分，无法按委员等权计算分差。',
+}
+export const directionName: Record<Direction, string> = {
+  none: '全部口径均不可比',
+  equal: '所有可比口径下两行业相等',
+  tourism: '方向稳定：旅游较高',
+  fishing: '方向稳定：渔业较高',
+  'tourism-or-equal': '旅游较高或相等，未出现渔业较高',
+  'fishing-or-equal': '渔业较高或相等，未出现旅游较高',
+  mixed: '方向随口径改变',
 }
 export const roleName: Record<string, string> = {
   'Committee Chair': '主席',

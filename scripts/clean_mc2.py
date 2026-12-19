@@ -103,9 +103,19 @@ def load(zip_path):
     return graphs, geo
 
 
+def signed_area(ring):
+    """经纬度平面上的有向面积：正数为逆时针，负数为顺时针（北在上、东在右）。"""
+    return sum(ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1] for i in range(len(ring) - 1)) / 2
+
+
 def build_basemap(geo):
-    """把原包地图整理成前端可直接导入的 GeoJSON：保留名称、类型和用途，坐标统一保留 6 位小数。"""
-    features, open_rings = [], 0
+    """把原包地图整理成前端可直接导入的 GeoJSON：保留名称、类型和用途，坐标统一保留 6 位小数。
+
+    D3 按球面几何处理多边形，约定外环顺时针、内环逆时针，与 RFC 7946 相反。
+    方向不对时 D3 会把多边形理解为“除这块以外的整个地球”，fitExtent 会把所有地点压成一个点。
+    这里统一改成 D3 的约定。
+    """
+    features, open_rings, rewound = [], 0, 0
     for f in geo["features"]:
         g, props = f["geometry"], f["properties"]
         if g["type"] == "Polygon":
@@ -115,6 +125,10 @@ def build_basemap(geo):
                 if ring[0] != ring[-1]:
                     ring.append(ring[0])
                     open_rings += 1
+                exterior = not rings
+                if (signed_area(ring) > 0) == exterior:
+                    ring.reverse()
+                    rewound += 1
                 rings.append(ring)
             coords = rings
         elif g["type"] == "Point":
@@ -131,7 +145,7 @@ def build_basemap(geo):
     pts = [c for f in features for c in (f["geometry"]["coordinates"][0] if f["geometry"]["type"] == "Polygon"
                                          else [f["geometry"]["coordinates"]])]
     bbox = [min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)]
-    return {"type": "FeatureCollection", "bbox": bbox, "features": features}, open_rings
+    return {"type": "FeatureCollection", "bbox": bbox, "features": features}, open_rings, rewound
 
 
 def mark_overlaps(trips):
@@ -380,7 +394,7 @@ def clean(zip_path, out_dir):
              [f"生成显示名 {name_src['generated']} 个",
               f"落在某个多边形内 {sum(1 for p in places if p['island'])} 个，其余在多边形外，只记录最近城市",
               "zone_detail 的写法：" + "、".join(f"{k} {v}" for k, v in zd_shapes.most_common())])
-    basemap, open_rings = build_basemap(geo)
+    basemap, open_rings, rewound = build_basemap(geo)
     kinds = Counter(f["properties"]["kind"] for f in basemap["features"])
     bx = basemap["bbox"]
     outside = [p["place_id"] for p in places if not p["coords_missing"]
@@ -390,11 +404,12 @@ def clean(zip_path, out_dir):
     rep.step("地图底图",
              "原包的 oceanus_map.geojson 只能由清洗脚本读取，前端无法直接打开压缩包。",
              "抽出全部要素，保留名称、类型（Kind）、用途（Activities）和说明，坐标保留 6 位小数，"
-             "写成 basemap.json（GeoJSON FeatureCollection，含 bbox）。用途中的拼写原样保留。",
+             "写成 basemap.json（GeoJSON FeatureCollection，含 bbox）。用途中的拼写原样保留。"
+             "多边形环方向统一为 D3 的约定（外环顺时针），否则 D3 会把方向相反的多边形当作覆盖整个地球。",
              [f"要素 {len(basemap['features'])} 个：" + "、".join(f"{k} {v}" for k, v in kinds.most_common()),
               f"多边形 {sum(f['geometry']['type'] == 'Polygon' for f in basemap['features'])} 个，"
               f"点 {sum(f['geometry']['type'] == 'Point' for f in basemap['features'])} 个；"
-              f"补闭合的多边形环 {open_rings} 个",
+              f"补闭合的多边形环 {open_rings} 个，调整方向的环 {rewound} 个",
               f"范围：经度 {bx[0]:.3f} ~ {bx[2]:.3f}，纬度 {bx[1]:.3f} ~ {bx[3]:.3f}；有坐标的地点全部落在范围内"])
     place_ids = {p["place_id"] for p in places}
 
