@@ -526,3 +526,34 @@ body:has(dialog[open]) {
     max-width: 142px;
   }
 }
+#cross {
+  border-bottom: 1px solid var(--thin);
+  padding: 17px 0;
+}
+#cross summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+#cross p {
+  max-width: 76em;
+  color: var(--faint);
+  margin: 14px 0;
+}
+#cross a {
+  color: var(--accent);
+}
+.cases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.cases img {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 700px) {
+  .cases {
+    grid-template-columns: 1fr;
+  }
+}

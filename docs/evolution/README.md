@@ -47,3 +47,15 @@ npm run build
 ```
 
 打开新目录下的 `dist/index.html`。若使用单独的本地验收包，解压后打开「进化记录.html」，点「体验这一版」即可试用七份当时构建的网页。工作台上的演示按[队友交接](../交接说明.md)执行。
+
+## 补测记录　先选旅游方，再点渔业方的 Carol
+
+单独从重置开始测两个专题都能通过，连续换源却暴露出错误。A 的圆环修改了总体来源，C 的画像沿用了另一个比较基准。两处都显示清晰的数字，却回答着不同的问题。
+
+| [原来的对照](cross-before.jpg) | [修正后的对照](cross-after.jpg) |
+| --- | --- |
+| 旅游方 17 条，记者版 362 条，相差 345 条 | 渔业方 99 条，记者版 362 条，相差 263 条 |
+
+参考 [Tableau 参数动作](https://help.tableau.com/current/pro/desktop/en-us/actions_parameters.htm)梳理每个入口的触发条件、目标参数和计算范围。参考 [Nielsen Norman Group 的系统状态可见性](https://www.nngroup.com/articles/visibility-system-status/)核对全局来源和局部基准的反馈。由来源圆环、补证入口或顶部材料选中一方时同步画像。只切换委员保留手选参照方。用同一条浏览器用例复现失败，修复后重跑通过。[修订与测试](https://github.com/yiqingli-tju/TJU-Visualization-2026/commit/60b0d899fc71dff7898814af0d1b4bd13664d736)
+
+六轮原始截图和七份历史版本维持当时状态。另附上述两张对照。请用最新版工作台及调查快照做正式数据复核。
