@@ -15,6 +15,16 @@ const snapshots = [
   '09-swap',
   '10-merged',
   '11-paired',
+  '12-members',
+  '13-waterfall',
+  '14-orders',
+  '15-omit',
+  '16-only',
+  '17-event',
+  '18-organization',
+  '19-week',
+  '20-original',
+  '21-day',
 ]
 for (const key of snapshots) {
   test('从离线成品重新导入 ' + key, async ({ page }) => {
@@ -44,6 +54,40 @@ for (const key of snapshots) {
         record.recordId,
       )
     switch (key) {
+      case '12-members':
+        await expect(page.locator('[data-rating]')).toHaveCount(105)
+        break
+      case '13-waterfall':
+        await expect(page.locator('[data-shift="Simone Kat"]')).toHaveText('+0.717')
+        break
+      case '14-orders':
+        await expect(page.locator('[data-order] .flip')).toHaveCount(6)
+        break
+      case '15-omit':
+      case '16-only':
+        await expect(page.locator('[data-result]')).toContainText(key === '15-omit' ? '−0.061' : '−0.241')
+        await expect(page.locator('[data-fragment-record]')).toHaveCount(11)
+        break
+      case '17-event':
+        await expect(page.locator('[data-event-copy]')).toContainText('历史街区徒步游')
+        await expect(page.locator('[data-event-id][aria-pressed=true]')).toHaveAttribute(
+          'data-event-id',
+          record.recordId,
+        )
+        break
+      case '18-organization':
+        await expect(page.locator('[data-actor-coverage]')).toContainText('1 / 3')
+        await expect(page.locator('[data-actor-match]')).toContainText('评分不同')
+        break
+      case '19-week':
+      case '20-original':
+        await expect(page.locator('[data-week-fraction]')).toHaveText(key === '19-week' ? '40.5%' : '13.9%')
+        await expect(page.locator('[data-week-day]')).toContainText('2040-07-17')
+        break
+      case '21-day':
+        await expect(page.getByTestId('selection-chip')).toContainText('44 个对象')
+        await expect(page.locator('[data-event-copy]')).toContainText('07-17')
+        break
       case '01-coverage':
         await expect(page.locator('.record-controls')).toContainText('22 条')
         break
