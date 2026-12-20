@@ -1,6 +1,6 @@
 # 可视语言与信息可视化 · 第 4 组
 
-**组员第一次打开，请先看[复核任务与后续探索](docs/交付物/README.md)。** [运行工作台](#运行公共工作台)后从「8 步调查导览」进入，或用[调查快照](docs/investigations/README.md)直接复查一条证据。
+**组员第一次打开，请先看[复核任务与后续探索](docs/交付物/README.md)。** [运行工作台](#运行公共工作台)后点「从 45 条追到一句话」看完整个案，或从「8 步调查导览」进入，或用[调查快照](docs/investigations/README.md)直接复查一条证据。
 
 天津大学课程综合项目选择 **第 8 题「VAST Challenge 可视分析」**。当前工作台使用 [2025 MC2](https://vast-challenge.github.io/2025/MC2.html) 的本地合成数据。按[三人分工](MC2三人分工与验收方案.md)完成 Q1–Q4 和自拟换人实验 Q5。Q6 只列为可选研究问题。
 
@@ -16,7 +16,16 @@
 | C / Q4 哪些遗漏改变了个人判断 | 沿到访流线查行程，选[重复原话](docs/investigations/evidence/c4-network-dark.jpg)，再读同场相反意见。 | [画像与理由](src/features/people/README.md) |
 | C / 自拟 Q5 只换一人会怎样 | 比较[九种单人替换](docs/investigations/evidence/c5-swap.jpg)和全部二十份名单，再看模拟标记怎样传到来源与活动。 | [换人实验](src/features/people/README.md) |
 
-[起步与交接](docs/交接说明.md)　[六轮设计对照](docs/evolution/README.md)　[报告复核稿](docs/交付物/第4组-综合项目报告-复核稿.docx)　[答辩 PPT](docs/交付物/第4组-Oceanus答辩.pptx)　[逐页讲稿](docs/交付物/答辩讲稿.md)
+[起步与交接](docs/交接说明.md)　[早期六轮](docs/evolution/README.md)　[第 7–14 轮设计对照与 27 种图表选型](docs/evolution/charts/README.md)　[报告复核稿](docs/交付物/第4组-综合项目报告-复核稿.docx)　[答辩 PPT](docs/交付物/第4组-Oceanus答辩.pptx)　[逐页讲稿](docs/交付物/答辩讲稿.md)
+
+## 这一版先试两条线索
+
+- **从 45 条追到一句话**　点首页同名入口，或在网址后加 `#simone`。沿一个人比较来源和评分，改一次补证顺序，再按议题拆开，沿同一条讨论回查委员和组织的原话。[查看七步调查与原始 ID](docs/investigations/图表调查.md)
+- **到访周螺旋**　点首页入口，或用 `#weekly/night`。按周对齐三份材料。排除年份修正记录后，周二在记者版中的占比从 40.5% 变为 13.9%。点日期回到三行对齐或地图。图中能检验记录构成，不能断定开会日期。
+
+![按来源对齐周内到访分布](docs/investigations/evidence/19-week.jpg)
+
+[21 份快照](docs/investigations/snapshots/)可从工作台右上角「保存快照」中的「导入快照」载入。第 01–11 份对应先前的报告复核稿，第 12–21 份对应本轮图表。新版可切回原来的双口径曲线，旧快照保持兼容。项目报告和 PPT 暂保留上一版，强度与口径由全组独立复核。
 
 ## 首页与委员足迹
 

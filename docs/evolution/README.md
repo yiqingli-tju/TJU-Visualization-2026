@@ -1,4 +1,6 @@
-# Oceanus 的六轮设计复盘
+# Oceanus 设计复盘　第一册
+
+[查看第二册的第 7–14 轮](charts/README.md)　[打开图表实验对照页](charts/index.html)　[查新增的十条证据路径](../investigations/图表调查.md)
 
 先选一个问题，看**同一批数据如何换一种读法**。本地双击 [index.html](index.html) 可左右对照、拖动分隔线、切换任意两轮或放大原图。点击轮次自动切到该轮最值得看的画面。用键盘左右键逐轮追同一画面。GitHub 网页直接看下表和原图即可。
 

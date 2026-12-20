@@ -4,9 +4,9 @@
 
 **Q1–Q5 已在工作台联动，三人计划贡献仍各占 1/3。** 本版从合入 B 的 `6edbe30` 继续，完成 A、C 的专题、证据和交付初稿。下面保留原分析问题与验收要求。现在进入独立复查、修订与排练阶段。
 
-1. 按[交接说明](docs/交接说明.md)启动，先不看答案换人操作，再对照[11 份快照与证据](docs/investigations/README.md)。A 复核 C，B 复核 A，C 复核 B。
+1. 按[交接说明](docs/交接说明.md)启动，先不看答案换人操作，再对照[21 份快照与证据](docs/investigations/README.md)。A 复核 C，B 复核 A，C 复核 B。
 2. [A](src/features/sources/README.md)核定 Q1/Q3 证据、合并全组报告与源码。[B](src/features/activities/README.md)核定 Q2，组织成员本人讲解和字幕。[C](src/features/people/README.md)核定 Q4/Q5，检查演示稿和讲解顺序。
-3. [六轮设计复盘](docs/evolution/README.md)和[组内交付清单](docs/交付物/README.md)区分实测、AI 初稿、未完成人工复核与可选探索。计划贡献和实际参与请在交卷前分别核实。
+3. [原六轮设计复盘](docs/evolution/README.md)、[图表实验第二册](docs/evolution/charts/README.md)和[组内交付清单](docs/交付物/README.md)区分实测、AI 初稿、未完成人工复核与可选探索。计划贡献和实际参与请在交卷前分别核实。
 
 ## 先明确谁回答什么问题
 
