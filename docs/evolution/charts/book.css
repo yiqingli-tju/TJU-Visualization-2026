@@ -473,3 +473,32 @@ body:has(dialog[open]) {
     gap: 6px;
   }
 }
+
+#date-test {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+#date-test summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+#date-test p {
+  max-width: 72em;
+  margin: 14px 0;
+  color: var(--low);
+}
+#date-test div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+#date-test img {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 720px) {
+  #date-test div {
+    grid-template-columns: 1fr;
+  }
+}

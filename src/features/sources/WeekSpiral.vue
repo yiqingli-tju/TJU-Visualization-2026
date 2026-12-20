@@ -20,11 +20,20 @@ const active = computed(() => {
   }
   return list.find((x) => x.hits.some((r) => r.id === hit.value?.id)) ?? result.value.peak
 })
+// The initial date is often inferred from the peak. Capture that date before
+// changing the sample so the readout doesn't silently switch weekdays.
+const activeDate = computed(() => active.value.date)
+defineExpose({ activeDate })
+function changeYears(k: keyof typeof dateModes) {
+  hover.value = null
+  s.change('周分布 · ' + dateModes[k], { weekSubset: k, weekDate: activeDate.value })
+}
 const detail = computed(() => (hover.value === null ? active.value : result.value.days[hover.value]))
 const selectedDay = computed(() => result.value.summary[detail.value.weekday])
 const order = [1, 2, 3, 4, 5, 6, 0]
 const lanes = [2, 1, 0]
 const titles = ['旅游方', '渔业方', '记者版']
+const emptySources = computed(() => titles.filter((_, i) => !result.value.totals[i]).join('、'))
 const fonts = ['TROUT', 'FILAH', 'Journalist']
 const percent = (v: number | null) => (v === null ? '—' : (v * 100).toFixed(1) + '%')
 const axes = order.map((i) => {
@@ -146,22 +155,26 @@ function inspect(geo = false) {
             :key="k"
             :data-year-mode="k"
             :aria-pressed="mode === k"
-            @click="s.change('周分布 · ' + label, { weekSubset: k })"
+            @click="changeYears(k)"
           >
             {{ label }}
           </button>
         </div>
       </div>
       <div>
-        <h3>
+        <h3 v-if="result.totals[2]">
           {{ selectedDay.label }}占记者版{{ name }}的
           <b data-week-fraction>{{ percent(selectedDay.shares[2]) }}</b>
         </h3>
-        <p class="story-read" data-week-summary>
+        <h3 v-else>这个年份范围内没有{{ name }}记录</h3>
+        <p v-if="result.totals[2]" class="story-read" data-week-summary>
           {{ selectedDay.label }}共 <b>{{ selectedDay.hits.length }}</b> / {{ result.totals[2] }} 条，其中
           {{ selectedDay.lost }} 条两方都没收录。<template v-if="result.leaders.length"
             >当前{{ name }}最多的是{{ result.leaders.map((x) => x.label).join('、') }}。</template
           >
+        </p>
+        <p class="story-note" data-no-week-data v-if="emptySources">
+          {{ emptySources }}没有符合条件的记录，不计算占比。
         </p>
       </div>
       <div class="hist">

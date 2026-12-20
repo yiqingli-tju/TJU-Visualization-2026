@@ -18,6 +18,7 @@ import { hasOrganization } from '../../shared/data'
 const s = useInvestigation()
 const emit = defineEmits<{ trace: []; map: []; relations: [] }>()
 const kind = computed(() => s.state.alignmentKind ?? 'stance')
+const weekChart = ref<InstanceType<typeof WeekSpiral>>()
 const spiral = computed(() => kind.value !== 'stance' && s.state.alignmentLayout === 'week')
 const chart = computed(() => alignment(s.query, kind.value))
 const codes = computed(() => new Set(s.state.highlight.filter((x) => x.kind === kind.value).map((x) => x.id)))
@@ -124,6 +125,7 @@ function switchKind(next: Unit) {
   s.change('收录交集 · ' + activityNames[next], {
     alignmentKind: next,
     alignmentLayout: next === 'stance' ? 'matrix' : s.state.alignmentLayout,
+    ...(weekChart.value && next !== 'stance' ? { weekDate: weekChart.value.activeDate } : {}),
   })
 }
 function highlight(rows: Aligned[], label: string, focus = false) {
@@ -249,6 +251,7 @@ function appear(v: Aligned | undefined) {
       </div>
     </div>
     <WeekSpiral
+      ref="weekChart"
       v-if="spiral && chart.rows.length"
       :kind="kind"
       :rows="chart.rows"
