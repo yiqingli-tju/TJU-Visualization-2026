@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
 import {
   ArrowDown,
   ArrowUpRight,
@@ -18,6 +18,7 @@ import {
 } from '@lucide/vue'
 import { useInvestigation } from './shared/store'
 import { shortName, sourceName, topicName } from './shared/labels'
+import ChapterNav from './shared/components/ChapterNav.vue'
 import SourceComparison from './features/sources/SourceComparison.vue'
 import ActivityTable from './features/activities/ActivityTable.vue'
 import RecordsView from './features/people/RecordsView.vue'
@@ -30,9 +31,18 @@ import InvestigationScene from './shared/components/InvestigationScene.vue'
 import SourceThreads from './shared/components/SourceThreads.vue'
 import SeaField from './shared/components/SeaField.vue'
 import type { Edition } from './features/activities/atlas'
-import { signed } from './shared/labels'
 import './shared/workbook.css'
+import './shared/investigation.css'
+import RestoreSteps from './features/sources/RestoreSteps.vue'
+import EventAlignment from './features/sources/EventAlignment.vue'
+import RulePlot from './features/sources/RulePlot.vue'
+import PortraitStudy from './features/people/PortraitStudy.vue'
+import VoiceStudy from './features/people/VoiceStudy.vue'
+import RosterStudy from './features/people/RosterStudy.vue'
 
+import { leadCount } from './features/sources/lead'
+import InvestigationTour from './InvestigationTour.vue'
+const tour = ref<InstanceType<typeof InvestigationTour>>()
 const store = useInvestigation()
 const filters = ref<InstanceType<typeof FilterDialog>>()
 const roster = ref<InstanceType<typeof RosterDialog>>()
@@ -45,9 +55,52 @@ const complete = computed(() => store.comparison.find((x) => x.source === 'journ
 const omitted = computed(() => complete.value.filter((x) => !x.in_TROUT && !x.in_FILAH))
 const omittedNames = computed(() => [...new Set(omitted.value.map((r) => r.participant))])
 const focusCount = computed(() => complete.value.filter((r) => r.participant === store.state.focus).length)
-function jump(id: string) {
-  nextTick(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
+const book = ref<HTMLElement>()
+const mast = ref<HTMLElement>()
+const chooser = ref<HTMLElement>()
+// 筛选项换行时，跳转到的标题仍应刚好位于两条导航下方。
+function inset() {
+  if (!book.value || !mast.value || !chooser.value) return
+  book.value.style.setProperty('--book-top', mast.value.offsetHeight + 'px')
+  book.value.style.setProperty('--book-sticky', mast.value.offsetHeight + chooser.value.offsetHeight + 'px')
 }
+let measures: ResizeObserver | undefined
+onMounted(() => {
+  inset()
+  measures = new ResizeObserver(inset)
+  measures.observe(mast.value!)
+  measures.observe(chooser.value!)
+})
+onUnmounted(() => measures?.disconnect())
+function jump(id: string) {
+  nextTick(() => {
+    inset()
+    document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  })
+}
+function startLink() {
+  const [, mode] = location.hash.split('/')
+  if (location.hash === '#weekly' || location.hash === '#weekly/night') {
+    if (mode === 'night') edition.value = 'night'
+    openWeekly()
+  } else if (location.hash === '#simone') {
+    tour.value?.start(true)
+  }
+}
+function openWeekly() {
+  store.change('打开每周到访螺旋', {
+    alignmentLayout: 'week',
+    alignmentKind: 'visit',
+    weekSubset: 'all',
+    weekDate: undefined,
+  })
+  jump('alignment-room')
+}
+onMounted(() => {
+  startLink()
+  window.addEventListener('hashchange', startLink)
+})
+onUnmounted(() => window.removeEventListener('hashchange', startLink))
 function launch() {
   activity.value?.openEdition(edition.value)
 }
@@ -93,8 +146,8 @@ const selectionLabel = computed(() => {
 </script>
 
 <template>
-  <div class="workbook" :data-skin="edition">
-    <header class="book-mast">
+  <div ref="book" class="workbook" :data-skin="edition">
+    <header ref="mast" class="book-mast">
       <div class="book-line">
         <button class="book-logo" @click="jump('origin')">
           <svg
@@ -113,13 +166,8 @@ const selectionLabel = computed(() => {
             </g></svg
           >Oceanus
         </button>
-        <nav aria-label="调查章节">
-          <button @click="jump('origin')">材料来源</button>
-          <button @click="jump('scores-room')">行业分差</button>
-          <button @click="jump('traces-room')">活动比较</button>
-          <button @click="launch" title="展开委员活动图谱">委员足迹</button>
-          <button @click="openTrace">原始证据</button>
-        </nav>
+        <ChapterNav @jump="jump" @atlas="launch" />
+        <div id="feature-rail"></div>
         <div class="book-tools">
           <button
             class="quiet"
@@ -182,12 +230,21 @@ const selectionLabel = computed(() => {
               追查这 {{ omitted.length }} 条记录 <ArrowDown />
             </button>
             <button v-else @click="openTrace">核对原始记录 <ArrowDown /></button>
-            <button @click="launch">进入活动图谱 <ArrowUpRight /></button>
+            <button data-guide-start title="每一步加载独立案例，可随时恢复原调查" @click="tour?.start()">
+              8 步调查导览 <ArrowUpRight />
+            </button>
+          </div>
+          <div class="features-launch">
+            <button class="feature-lead" data-feature-start @click="tour?.start(true)">
+              <span>从 {{ leadCount }} 条追到一句话</span><ArrowUpRight :size="15" />
+            </button>
+            <button data-week-start @click="openWeekly">到访周螺旋 <ArrowUpRight :size="15" /></button>
+            <button @click="launch">进入活动图谱 <ArrowUpRight :size="15" /></button>
           </div>
         </div>
         <SourceThreads ref="threads" @trace="openTrace" />
       </InvestigationScene>
-      <div class="row active-filters" aria-label="当前调查范围">
+      <div ref="chooser" class="row active-filters" aria-label="当前调查范围">
         <div class="source-strip" aria-label="材料来源">
           <button
             v-for="r in store.comparison"
@@ -229,22 +286,24 @@ const selectionLabel = computed(() => {
           <Highlighter />{{ selectionLabel }}<X />
         </button>
       </div>
-      <InvestigationScene id="scores-room" class="chapter argument" label="两方的指控">
-        <div class="chapter-copy">
-          <div class="chapter-tag">01　/　材料对照</div>
-          <h2>同一批人，<br />结论相同吗？</h2>
-          <p>固定算法，比较四种来源。再固定来源，换一种计权方法。</p>
-          <p class="pull-number">{{ signed(store.current.gap) }}</p>
-          <p>{{ sourceName[store.state.source] }} · 旅游均分减渔业均分</p>
-        </div>
-        <SourceComparison />
-      </InvestigationScene>
+      <SourceComparison @trace="openTrace" @restore="jump('restore-room')" />
+      <RestoreSteps @trace="openTrace" @rules="jump('rules-room')" @align="jump('alignment-room')" />
+      <EventAlignment @trace="openTrace" @map="launch" @relations="jump('voices-room')" />
+      <RulePlot @trace="openTrace" />
       <InvestigationScene id="traces-room" class="chapter travel" label="行程与委员">
         <ActivityTable ref="activity" v-model:edition="edition" />
       </InvestigationScene>
+      <PortraitStudy
+        @trace="openTrace"
+        @atlas="launch"
+        @sample="jump('sampling-room')"
+        @voices="jump('voices-room')"
+      />
+      <VoiceStudy @trace="openTrace" @align="jump('alignment-room')" />
+      <RosterStudy @picker="roster?.open()" />
       <InvestigationScene id="evidence-room" class="chapter traces" label="个人与证据">
         <div class="chapter-copy">
-          <div class="chapter-tag">03　/　证据回查</div>
+          <div class="chapter-tag">核查　/　原始证据</div>
           <h2>{{ store.selected?.person ?? '没有可见记录' }}</h2>
           <template v-if="pickedRows.length">
             <p>当前列表有 {{ store.records.length }} 条，其中 {{ pickedRows.length }} 条已高亮。</p>
@@ -261,16 +320,33 @@ const selectionLabel = computed(() => {
         ><span>记录覆盖有限，态度分差不能直接证明决策偏袒。</span>
       </footer>
     </main>
+    <InvestigationTour ref="tour" @jump="jump" />
   </div>
   <FilterDialog ref="filters" />
-  <RosterDialog ref="roster" />
+  <RosterDialog ref="roster" @open-all="jump('rosters-room')" />
   <HistoryDialog ref="history" />
   <DialogFrame ref="help" title="如何核对一条线索">
     <section class="guide">
       <h3>先选材料</h3>
       <p>
+        首页「8
+        步调查导览」为每个问题加载一组独立条件。中途可以照常选人、切换规则。点「返回原调查」恢复导览前的分析状态，点「留在此步」保留当前状态。「重置」或恢复其他快照会结束导览。分享请导出操作快照。
+      </p>
+      <p>
         旅游方 TROUT 指责委员会偏向渔业，渔业方 FILAH 则质疑旅游业受到优待。双方并集按关系 ID
         去重。记者版还包含额外记录，覆盖更广，仍可能有遗漏。
+      </p>
+      <h3>从目录进入调查</h3>
+      <p>
+        行业分差可选择某一来源、某一委员。补回证据会按选定次序重算分差。瀑布图的大字为累计分差，名字下方是这一步增加或减少的量。点「拆分证据」可单独检验该步的一个议题、一个场次或一条记录。点一位新增委员，才会在证据区定位对应的记录。
+      </p>
+      <p>
+        事件对齐把三份材料放在同一排。先看两方都没收录的记录有多少，再点场次或日期，选下方一列回查原始
+        ID。会议只按序号排列，行程与到访按各自的日期分组。
+      </p>
+      <p>
+        口径检验的 16
+        列分别代表一组规则。点击下方任一圆点，上方的两个菱形会标出仅有一项规则不同的两列，点击对应数值可切换到该口径。
       </p>
       <h3>查看委员与证据</h3>
       <p>
@@ -282,10 +358,15 @@ const selectionLabel = computed(() => {
         重置后选渔业方，点击“锁定行程”，再切到记者版。留意相同的 189
         次行程能看到多少地点。锁定的集合与新材料取交集，解除锁定可重新查看全量。
       </p>
+      <h3>核对个人活动和原话</h3>
+      <p>
+        个人画像的两条来源选项控制对照基准。点区域可查看每一条新增到访。理由网络按相同原话或关键词对照。点「第
+        7 场住房辩论」可比较同一次讨论里态度相反的两人。
+      </p>
       <h3>试一次换人</h3>
       <p>
-        以旅游方的三名委员为参照，在记者版中换入
-        Simone。模拟只改变假设名单，保留真实来源。切换计权方式，检查判断是否稳定。
+        以旅游方的三名委员为参照，在记者版中换入 Simone。打开「换人实验」还可比较全部 20
+        份名单，预览不改变选择。应用模拟后保留真实来源。切换计权方式，检查判断是否稳定。
       </p>
       <h3>复现结果</h3>
       <p>

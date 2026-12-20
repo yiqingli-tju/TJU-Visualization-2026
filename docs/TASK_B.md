@@ -2,6 +2,12 @@
 
 请在现有 Vue 3 工作台内完成 [Q2](https://vast-challenge.github.io/2025/MC2.html)。从记者版比较六名委员的会议、计划和出行，结合态度分差，说明证据能否支持委员会存在整体偏向。
 
+## 当前进度
+
+在「事件对齐」切换行程、到访和周螺旋。快照 19–21 可检验原年份、修正年份与地图高亮。 见[新增证据](investigations/图表调查.md)。
+
+[Q2 证据](../src/features/activities/README.md)和 A、C 专题已联动。请先复核 A 的补回路径及换序结果，尤其是先选旅游方、再从渔业方圆环选 Carol 的对照方。收尾请组织本人讲解与字幕。 详见[组内复核和交付](交付物/README.md)。原任务范围和验收指标保留在下方。
+
 ## 开发范围
 
 - 先读[分工方案](../MC2三人分工与验收方案.md)、[清洗报告](../data/clean/清洗报告.md)及 `src/shared/` 下的 `types.ts`、`data.ts`、`analytics.ts`、`store.ts`。只改 `src/features/activities/` 和独立测试 `tests/activities.test.ts`，从 `ActivityTable.vue` 接入。

@@ -1,17 +1,40 @@
 # 可视语言与信息可视化 · 第 4 组
 
-**组员第一次接手，请先看[公共框架交接说明](docs/交接说明.md)。** 跑通 Teddy 联动案例后，按 A、B、C 的任务书建立自己的开发分支。
+**组员第一次打开，请先看[复核任务与后续探索](docs/交付物/README.md)。** [运行工作台](#运行公共工作台)后点「从 45 条追到一句话」看完整个案，或从「8 步调查导览」进入，或用[调查快照](docs/investigations/README.md)直接复查一条证据。
 
-天津大学课程综合项目选择 **第 8 题「VAST Challenge 可视分析」**。当前工作台使用 [2025 MC2](https://vast-challenge.github.io/2025/MC2.html) 的本地合成数据。按[三人分工](MC2三人分工与验收方案.md)开发 Q1–Q4 和自拟换人实验 Q5。Q6 只列为可选研究问题。
+天津大学课程综合项目选择 **第 8 题「VAST Challenge 可视分析」**。当前工作台使用 [2025 MC2](https://vast-challenge.github.io/2025/MC2.html) 的本地合成数据。按[三人分工](MC2三人分工与验收方案.md)完成 Q1–Q4 和自拟换人实验 Q5。Q6 只列为可选研究问题。
 
-## 本次主要变更 · 公共工作台与 Q2 委员活动
+## Oceanus　两份相反的指控，遗漏了谁？
 
-- **从来源追到原始证据。** [首页](src/features/activities/evidence/00-workbench.png)用 174 条曲线连接材料和委员。点「两方均缺」可回查两方都没有收录的 54 条参与记录。滚动到其他章节时仍可切换来源、查看当前选择。
+**五个问题已接入同一工作台。** 点「目录」可以直接进入每个问题。用导览走一遍后，试着改回初始条件，或找出让结论改变的另一组证据。工作台可离线运行，无需后端、网络模型或密钥。
+
+| 研究任务 | 在图上试一次 | 查记录与证据 |
+| --- | --- | --- |
+| A / Q1 谁被材料漏掉 | 点[来源图](docs/investigations/evidence/a1-sources.jpg)一枚刻度环，核对个人和总体样本。并集有 120 条，仍缺 Tante 的 54 条。 | [来源覆盖](src/features/sources/README.md) |
+| A / Q3 补齐后指控还成立吗 | [先补 Simone 再换序](docs/investigations/evidence/a3-order.jpg)。用 16 种计权组合比较，指出究竟哪项改动足以让分差跨过零线。 | [补回路径与计权](src/features/sources/README.md) |
+| B / Q2 参与多、出行时间也多吗 | 打开「委员足迹」看六人排名，锁定同批行程核查具体到访。 | [活动与时间](src/features/activities/README.md) |
+| C / Q4 哪些遗漏改变了个人判断 | 沿到访流线查行程，选[重复原话](docs/investigations/evidence/c4-network-dark.jpg)，再读同场相反意见。 | [画像与理由](src/features/people/README.md) |
+| C / 自拟 Q5 只换一人会怎样 | 比较[九种单人替换](docs/investigations/evidence/c5-swap.jpg)和全部二十份名单，再看模拟标记怎样传到来源与活动。 | [换人实验](src/features/people/README.md) |
+
+[起步与交接](docs/交接说明.md)　[早期六轮](docs/evolution/README.md)　[第 7–14 轮设计对照与 27 种图表选型](docs/evolution/charts/README.md)　[报告复核稿](docs/交付物/第4组-综合项目报告-复核稿.docx)　[答辩 PPT](docs/交付物/第4组-Oceanus答辩.pptx)　[逐页讲稿](docs/交付物/答辩讲稿.md)
+
+## 这一版先试两条线索
+
+- **从 45 条追到一句话**　点首页同名入口，或在网址后加 `#simone`。沿一个人比较来源和评分，改一次补证顺序，再按议题拆开，沿同一条讨论回查委员和组织的原话。[查看七步调查与原始 ID](docs/investigations/图表调查.md)
+- **到访周螺旋**　点首页入口，或用 `#weekly/night`。按周对齐三份材料。排除年份修正记录后，周二在记者版中的占比从 40.5% 变为 13.9%。点日期回到三行对齐或地图。图中能检验记录构成，不能断定开会日期。
+
+![按来源对齐周内到访分布](docs/investigations/evidence/19-week.jpg)
+
+[21 份快照](docs/investigations/snapshots/)可从工作台右上角「保存快照」中的「导入快照」载入。第 01–11 份对应先前的报告复核稿，第 12–21 份对应本轮图表。新版可切回原来的双口径曲线，旧快照保持兼容。项目报告和 PPT 暂保留上一版，强度与口径由全组独立复核。
+
+## 首页与委员足迹
+
+- **从来源追到原始证据。** [首页](docs/investigations/evidence/home.jpg)用 174 条曲线连接材料和委员。点「两方均缺」可回查两方都没有收录的 54 条参与记录。滚动到其他章节时仍可切换来源、查看当前选择。
 - **在同一批行程上联动查地点和时间。** 从「委员足迹」打开[纸上海图](src/features/activities/evidence/01-map.png)或[夜航日历](src/features/activities/evidence/11-night.png)。直线和圆环共用日期刷选，切换后保留选区。点城市、地点或行程可继续追查记录。
 - **把参与次数和出行时间放在一起比较。** [会议与时间](src/features/activities/evidence/02-gaps.png)将 16 场会议的参与点阵、六人排名和两种时间区间对齐，点到具体场次可查原文。
 - **查清同一批行程缺了什么。** [遗漏对照](src/features/activities/evidence/05-contrast.png)固定渔业方的 189 次行程，用分隔线和行程色带对比两份材料。记者版多出 606 条到访，可逐趟核对。
 
-A、B、C 继续共用来源、筛选、高亮和快照，各专题可以独立决定布局。数据表、查询接口和快照格式保持不变。详见[工作台构图与联动](docs/工作台构图与联动.md)和 [Q2 调查路径与证据](src/features/activities/README.md)。
+A、B、C 继续共用来源、筛选、高亮和快照，各专题可以独立决定布局。清洗表和查询接口不变。v2 快照新增可选的补回顺序和个人对照方，兼容旧版。详见[工作台构图与联动](docs/工作台构图与联动.md)和 [Q2 调查路径与证据](src/features/activities/README.md)。
 
 ## 运行公共工作台
 
@@ -35,7 +58,9 @@ npm run dev
 - [B　委员活动与时间分配](docs/TASK_B.md)
 - [C　个人证据与换人实验](docs/TASK_C.md)
 
-Q2 已接入工作台。来源补证、个人网络和名单组合等后续工作见各自任务书。写报告前，请在三人合并后的系统中重走调查路径、保存截图并解释推理。
+**运行检查。** 执行 `npm run verify` 后，首次安装测试浏览器用 `npx playwright install chromium`，再运行 `npm run test:ui`。有 Chrome 的 macOS / Linux 机器可直接用 `PW_CHANNEL=chrome npm run test:ui`。另运行 `python3 -B -m unittest discover -s tests -v`，从发布包复算。详见[检查、取证与恢复步骤](docs/investigations/README.md)。
+
+**提交前。** 三位成员请在最终版本独立重走调查，记录反例与人工判断，检查报告、演示视频和小组信息。PPT 和报告是 AI 辅助的组内复核稿，当前没有向教师提交。
 
 ## 早期选题小样
 

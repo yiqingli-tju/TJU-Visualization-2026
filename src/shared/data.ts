@@ -96,6 +96,16 @@ export function getStances(q: Query): Stance[] {
   return db.stances.filter((r) => r.participant_type === 'member' && stanceInScope(r, q))
 }
 
+/** 同一事项的全部参与关系，含组织和非委员。不得传入个人评分的分母。 */
+export function getParticipants(itemId: string, source: Source = 'journalist'): Stance[] {
+  return db.stances.filter((r) => r.item_id === itemId && visible(r, source))
+}
+
+export function hasOrganization(stanceId: string) {
+  const row = getEvidence('stance', stanceId)
+  return !!row && getParticipants(row.item_id).some((r) => r.participant_type === 'organization')
+}
+
 const visitsByTrip = new Map<string, Visit[]>()
 for (const row of db.visits) {
   const group = visitsByTrip.get(row.trip_id)

@@ -6,6 +6,7 @@ import {
   db,
   getEvidence,
   getStances,
+  hasOrganization,
   getTrips,
   getVisits,
   inScope,
@@ -88,7 +89,27 @@ const view = z
       .refine(([a, b]) => a <= b)
       .nullable(),
     tab: z.enum(['stance', 'trip']),
+    actorEdge: id.refine(hasOrganization).optional(),
+    alignmentLayout: z.enum(['matrix', 'week']).optional(),
+    weekSubset: z.enum(['all', 'original', 'corrected']).optional(),
+    weekDate: calendarDate.optional(),
+    alignmentKind: z.enum(['stance', 'trip', 'visit']).optional(),
+    scoreView: z.enum(['coverage', 'members']).optional(),
+    restoreChart: z.enum(['curve', 'waterfall', 'orders', 'detail']).optional(),
+    fragmentTest: z.enum(['omit', 'only']).optional(),
+    fragmentBy: z.enum(['topic', 'meeting', 'record']).optional(),
+    profileBase: z.enum(['TROUT', 'FILAH']).optional(),
     activityMode: z.enum(['counts', 'time']),
+    // 可选，旧版 v2 快照沿用默认补证顺序。只记录分析者选的顺序，不改真实样本。
+    restoration: z
+      .object({
+        source: z.enum(['TROUT', 'FILAH', 'union']),
+        order: z
+          .array(member)
+          .max(6)
+          .refine((xs) => xs.length === new Set(xs).size),
+      })
+      .optional(),
     missing: z.boolean(),
     search: z.string().max(120),
     recordId: id.nullable(),
@@ -98,7 +119,7 @@ const view = z
   .refine((s) => !s.missing || s.source !== 'journalist')
 export type View = z.infer<typeof view>
 export type Mark = 'direct' | 'related'
-const initial = (): View => ({
+export const initialView = (): View => ({
   source: 'journalist',
   focus: null,
   filters: emptyFilters(),
@@ -112,6 +133,17 @@ const initial = (): View => ({
   timeBrush: null,
   tab: 'stance',
   activityMode: 'counts',
+  restoration: undefined,
+  profileBase: undefined,
+  restoreChart: 'waterfall',
+  fragmentTest: undefined,
+  fragmentBy: undefined,
+  scoreView: 'coverage',
+  actorEdge: undefined,
+  alignmentLayout: undefined,
+  weekSubset: undefined,
+  weekDate: undefined,
+  alignmentKind: undefined,
   missing: false,
   search: '',
   recordId: null,
@@ -264,7 +296,7 @@ function reconcile(s: View) {
 
 /** 每次操作产生一个完整、可撤回的选择状态。只保存参数和 ID，不复制清洗表。 */
 export const useInvestigation = defineStore('investigation', () => {
-  const steps = shallowRef([{ label: '打开记者版', state: initial() }])
+  const steps = shallowRef([{ label: '打开记者版', state: initialView() }])
   const saved = shallowRef(readSaved())
   const state = computed(() => steps.value[steps.value.length - 1].state)
   const query = computed(() => makeQuery(state.value))
@@ -376,14 +408,28 @@ export const useInvestigation = defineStore('investigation', () => {
 
   function change(label: string, patch: Partial<View>) {
     id.parse(label)
-    const next = view.parse({ ...state.value, ...patch })
+    // 点来源圆环、指控或补证入口和顶部切源遵循同一规则。
+    // 只换人时保留画像手选的参照方，打开记者版也继续与该方对照。
+    const fromParty = patch.source === 'TROUT' || patch.source === 'FILAH'
+    const next = view.parse({
+      ...state.value,
+      // 从其他章节定位记录或改变人员范围时，退出旧的同项对照。
+      ...(patch.recordId !== undefined || patch.filters || patch.focus !== undefined
+        ? { actorEdge: undefined }
+        : {}),
+      ...patch,
+      ...(fromParty && patch.profileBase === undefined ? { profileBase: patch.source } : {}),
+    })
     const moved = reconcile(next)
     if (JSON.stringify(next) === JSON.stringify(state.value)) return
     selectionChanged.value = moved
     steps.value = [...steps.value.slice(-99), { label, state: next }]
   }
   function chooseSource(next: Source) {
-    change('查看' + sourceName[next], { source: next, missing: false })
+    change('查看' + sourceName[next], {
+      source: next,
+      missing: false,
+    })
   }
   function focus(person: string | null) {
     const r = selected.value
@@ -452,7 +498,7 @@ export const useInvestigation = defineStore('investigation', () => {
   }
   function reset() {
     hover(null)
-    change('重置调查', initial())
+    change('重置调查', initialView())
   }
   function rewind(index: number) {
     if (steps.value[index]) {
