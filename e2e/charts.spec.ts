@@ -151,3 +151,58 @@ test('三轨螺旋定位 125 天、排除修正年份和回到相同到访', asy
   await expect(p.getByTestId('selection-chip')).toContainText('44 个对象')
   await expect(p.locator('[data-event-copy]')).toContainText('07-17')
 })
+test('七步专题在投影尺寸下使用页眉，原调查与七步示例互不覆盖', async ({ page: p }) => {
+  await p.setViewportSize({ width: 1366, height: 768 })
+  await click(p, '[data-cover="FILAH|Carol Limpet"]')
+  await click(p, '[data-feature-start]')
+  const labels = ['比较', '瀑布', '换序', '拆分', '对齐', '同项', '原话']
+  const probes = [
+    '[data-person-action="Simone Kat"]',
+    '[data-addition="Simone Kat"]',
+    '[data-order]',
+    '[data-fragment-trace]',
+    '[data-align-actors]',
+    '[data-actor-trace]',
+    '.evidence summary',
+  ]
+  for (const [i, probe] of probes.entries()) {
+    if (i) await click(p, '[data-guide-next]')
+    await expect(p.getByTestId('guide-step')).toContainText(i + 1 + ' / 7')
+    await expect(p.locator('#feature-rail [data-guide-index][aria-current]')).toHaveText(labels[i])
+    const ok = await p
+      .locator(probe)
+      .last()
+      .evaluate((node) => {
+        const r = node.getBoundingClientRect()
+        return (
+          r.top >= document.querySelector('.active-filters')!.getBoundingClientRect().bottom - 1 &&
+          r.bottom <= innerHeight
+        )
+      })
+    expect(ok, labels[i]).toBe(true)
+  }
+  await expect(p.locator('[data-record][aria-pressed=true]')).toHaveAttribute(
+    'data-record',
+    'heritage_walking_tour_Meeting_7_Discussion|Simone Kat|0',
+  )
+  await click(p, '[data-guide-back]')
+  await expect(p.locator('[data-score=FILAH]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(p.locator('[data-member="Carol Limpet"]')).toHaveAttribute('aria-pressed', 'true')
+  await click(p, '[data-guide-start]')
+  await expect(p.locator('[data-guide-index]')).toHaveCount(8)
+})
+test('两个直接入口和还原初始调查', async ({ page: p }) => {
+  await p.goto(url + '#simone')
+  await expect(p.locator('[data-guide-index]')).toHaveCount(7)
+  await exact(p, '重置').click()
+  await p.goto(url + '#weekly/night')
+  await expect(p.locator('.week')).toBeVisible()
+  await expect(p.locator('.workbook')).toHaveAttribute('data-skin', 'night')
+  await click(p, '[data-year-mode=original]')
+  await click(p, '[data-actor-open]')
+  await click(p, '[data-feature-start]')
+  await click(p, '[data-guide-index="5"]')
+  await click(p, '[data-guide-back]')
+  await expect(p.locator('[data-year-mode=original]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(p.locator('[data-actor-item]')).toHaveCount(16)
+})

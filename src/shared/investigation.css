@@ -281,32 +281,6 @@
   }
 }
 
-.workbook .walkthrough {
-  display: inline-flex;
-  gap: 12px;
-  color: var(--book-muted);
-  font-size: 13px;
-  letter-spacing: 0.065em;
-  padding: 9px 0;
-  margin: 12px 0 0;
-}
-.walkthrough:before {
-  content: '';
-  display: block;
-  height: 1px;
-  width: 42px;
-  background: var(--book-tide);
-}
-.workbook .walkthrough:hover {
-  color: var(--book-action);
-}
-@media (max-width: 790px) {
-  .workbook .walkthrough {
-    margin-top: 0;
-    padding: 3px 0 9px;
-  }
-}
-
 .workbook .active-filters {
   top: var(--book-top, 78px);
 }
@@ -366,12 +340,12 @@
 .features-launch {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px 20px;
+  gap: 8px 14px;
   align-items: center;
   margin-top: 15px;
 }
 .features-launch button {
-  font-size: 14px;
+  font-size: 13px;
   gap: 4px;
   padding: 4px 0;
   color: var(--book-muted);
@@ -492,5 +466,107 @@
   }
   .workbook:has(.tour.spotlight) .bridge .bars {
     height: 180px;
+  }
+}
+
+#feature-rail {
+  display: none;
+}
+#feature-rail:has(.spotlight) {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+  margin-inline: 2vw;
+}
+.workbook .book-line:has(.spotlight) .chapters {
+  display: none;
+}
+.workbook:has(.tour.spotlight) .book-mast {
+  border-bottom: 1px solid var(--muteline);
+}
+.workbook:has(.tour.spotlight) .traces {
+  padding: 28px 0;
+  row-gap: 18px;
+}
+.workbook:has(.tour.spotlight) .traces h2 {
+  font-size: 38px;
+}
+.workbook:has(.tour.spotlight) .orders .overview {
+  margin-top: 11px;
+}
+.workbook:has(.tour.spotlight) .orders .multiples {
+  margin-bottom: 0;
+}
+.workbook:has(.tour.spotlight) .orders .effect {
+  height: 48px;
+}
+@media (max-width: 1280px) {
+  .workbook .book-line:has(.spotlight) {
+    width: 96%;
+  }
+  #feature-rail:has(.spotlight) {
+    margin-inline: 1vw;
+  }
+  .workbook .book-line:has(.spotlight) .book-tools .outline {
+    display: none;
+  }
+  .workbook .features-launch {
+    gap: 7px 11px;
+  }
+}
+@media (max-width: 944px) {
+  .workbook .book-line:has(.spotlight) {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  #feature-rail:has(.spotlight) {
+    flex: 0 0 98%;
+    order: 3;
+  }
+  .workbook .book-line:has(.spotlight) .book-logo {
+    font-size: 20px;
+  }
+  .workbook .book-line:has(.spotlight) .book-logo svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (min-width: 1050px) and (max-height: 820px) {
+  .workbook:has(.tour.spotlight) .orders .effect {
+    height: 37px;
+  }
+  .workbook:has(.tour.spotlight) .orders .sequence {
+    height: 44px;
+  }
+  .workbook:has(.tour.spotlight) .orders .cap strong {
+    margin-top: 49px;
+  }
+  .workbook:has(.tour.spotlight) .traces {
+    padding: 19px 0 23px;
+    row-gap: 12px;
+  }
+  .workbook:has(.tour.spotlight) .traces h2 {
+    font-size: 32px;
+  }
+  .workbook:has(.tour.spotlight) .traces .rec-row {
+    min-height: 34px;
+  }
+  .workbook:has(.tour.spotlight) .traces .chapter-copy h2 {
+    margin: 0;
+  }
+}
+@media (min-width: 1091px) and (max-width: 1330px) {
+  .workbook .book-line nav.chapters {
+    gap: 10px;
+  }
+}
+@media (min-width: 791px) and (max-width: 900px) {
+  .workbook .active-filters:has(.tag) {
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 5px 2%;
+  }
+  .workbook .active-filters:has(.tag) .source-strip {
+    gap: 10px;
   }
 }

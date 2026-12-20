@@ -36,7 +36,11 @@ export function fragmentStudy(series: Series, options: ScoreOptions, person: str
         ? topicName[key]
         : by === 'meeting'
           ? '第 ' + key + ' 场'
-          : '第 ' + records[0].meeting_no + ' 场 · ' + topicName[records[0].topic_id]
+          : '第 ' +
+            records[0].meeting_no +
+            ' 场 · ' +
+            topicName[records[0].topic_id] +
+            (records[0].item_kind === 'plan' ? ' / 计划' : ' / 讨论')
     return {
       key,
       label,

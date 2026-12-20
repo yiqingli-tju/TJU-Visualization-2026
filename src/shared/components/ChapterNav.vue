@@ -20,6 +20,7 @@ const main = [
   'origin',
   'scores-room',
   'restore-room',
+  'alignment-room',
   'activities',
   'people-room',
   'rosters-room',
@@ -51,7 +52,6 @@ function track() {
           'sampling-room': 'people-room',
           'voices-room': 'people-room',
           'rules-room': 'restore-room',
-          'alignment-room': 'restore-room',
         } as Record<string, string>
       )[part[0]] ?? part[0]
   }
@@ -81,6 +81,7 @@ onUnmounted(() => {
     <button
       v-for="[id, name] of sections"
       class="shortcut"
+      :data-shortcut="id"
       :key="id"
       :aria-current="id === current ? 'location' : undefined"
       @click="go(id)"
@@ -194,9 +195,14 @@ onUnmounted(() => {
     font-size: 12px;
   }
 }
+@media (max-width: 1220px) {
+  .book-line .chapters [data-shortcut='alignment-room'] {
+    display: none;
+  }
+}
 @media (max-width: 1090px) {
-  .book-line .chapters .shortcut:nth-child(4),
-  .book-line .chapters .shortcut:nth-child(6) {
+  .book-line .chapters [data-shortcut='scores-room'],
+  .book-line .chapters [data-shortcut='rosters-room'] {
     display: none;
   }
 }

@@ -82,12 +82,12 @@ function startLink() {
   const [, mode] = location.hash.split('/')
   if (location.hash === '#weekly' || location.hash === '#weekly/night') {
     if (mode === 'night') edition.value = 'night'
-    sWeekly()
+    openWeekly()
   } else if (location.hash === '#simone') {
     tour.value?.start(true)
   }
 }
-function sWeekly() {
+function openWeekly() {
   store.change('打开每周到访螺旋', {
     alignmentLayout: 'week',
     alignmentKind: 'visit',
@@ -167,6 +167,7 @@ const selectionLabel = computed(() => {
           >Oceanus
         </button>
         <ChapterNav @jump="jump" @atlas="launch" />
+        <div id="feature-rail"></div>
         <div class="book-tools">
           <button
             class="quiet"
@@ -229,22 +230,17 @@ const selectionLabel = computed(() => {
               追查这 {{ omitted.length }} 条记录 <ArrowDown />
             </button>
             <button v-else @click="openTrace">核对原始记录 <ArrowDown /></button>
-            <button @click="launch">进入活动图谱 <ArrowUpRight /></button>
+            <button data-guide-start title="每一步加载独立案例，可随时恢复原调查" @click="tour?.start()">
+              8 步调查导览 <ArrowUpRight />
+            </button>
           </div>
           <div class="features-launch">
             <button class="feature-lead" data-feature-start @click="tour?.start(true)">
               <span>从 {{ leadCount }} 条追到一句话</span><ArrowUpRight :size="15" />
             </button>
-            <button data-week-start @click="sWeekly">到访周螺旋 <ArrowUpRight :size="15" /></button>
+            <button data-week-start @click="openWeekly">到访周螺旋 <ArrowUpRight :size="15" /></button>
+            <button @click="launch">进入活动图谱 <ArrowUpRight :size="15" /></button>
           </div>
-          <button
-            class="walkthrough"
-            data-guide-start
-            title="每一步加载独立案例，可随时恢复原调查"
-            @click="tour?.start()"
-          >
-            8 步调查导览 <ArrowUpRight />
-          </button>
         </div>
         <SourceThreads ref="threads" @trace="openTrace" />
       </InvestigationScene>

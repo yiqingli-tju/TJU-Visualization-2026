@@ -138,41 +138,43 @@ s.$onAction(({ name, after }) => {
 defineExpose({ start })
 </script>
 <template>
-  <aside v-if="index >= 0" class="tour" :class="{ spotlight: feature }" aria-label="调查导览">
-    <div class="tour-content">
-      <div data-testid="guide-step" aria-live="polite">
-        <b>{{ index + 1 }} / {{ stages.length }}　{{ stages[index].question }}</b
-        >　{{ stages[index].hint }}
+  <Teleport v-if="index >= 0" :key="String(feature)" to="#feature-rail" :disabled="!feature">
+    <aside class="tour" :class="{ spotlight: feature }" aria-label="调查导览">
+      <div class="tour-content">
+        <div data-testid="guide-step" aria-live="polite">
+          <b>{{ index + 1 }} / {{ stages.length }}　{{ stages[index].question }}</b
+          >　{{ stages[index].hint }}
+        </div>
+        <nav aria-label="切换调查线索">
+          <button :disabled="!index" aria-label="上一条线索" @click="show(index - 1)"><ArrowLeft /></button>
+          <button
+            v-for="(stage, n) in stages"
+            :key="n"
+            :aria-label="'导览第 ' + (n + 1) + ' 步 · ' + stage.question + ' ' + stepLabels[n]"
+            :title="stage.hint"
+            :data-guide-index="n"
+            :aria-current="index === n ? 'step' : undefined"
+            @click="n === index ? emit('jump', stage.section) : show(n)"
+          >
+            <span>{{ stepLabels[n] }}</span>
+          </button>
+          <button
+            data-guide-next
+            :disabled="index === stages.length - 1"
+            aria-label="下一条线索"
+            @click="show(index + 1)"
+          >
+            <ArrowRight />
+          </button>
+        </nav>
+        <div class="tour-actions">
+          <button data-guide-locate @click="emit('jump', stages[index].section)">定位本步</button>
+          <button data-guide-back @click="end(true)">返回原调查</button>
+          <button @click="end(false)" aria-label="保留当前状态并结束导览">留在此步 <X /></button>
+        </div>
       </div>
-      <nav aria-label="切换调查线索">
-        <button :disabled="!index" aria-label="上一条线索" @click="show(index - 1)"><ArrowLeft /></button>
-        <button
-          v-for="(stage, n) in stages"
-          :key="n"
-          :aria-label="'导览第 ' + (n + 1) + ' 步 · ' + stage.question + ' ' + stepLabels[n]"
-          :title="stage.hint"
-          :data-guide-index="n"
-          :aria-current="index === n ? 'step' : undefined"
-          @click="n === index ? emit('jump', stage.section) : show(n)"
-        >
-          <span>{{ stepLabels[n] }}</span>
-        </button>
-        <button
-          data-guide-next
-          :disabled="index === stages.length - 1"
-          aria-label="下一条线索"
-          @click="show(index + 1)"
-        >
-          <ArrowRight />
-        </button>
-      </nav>
-      <div class="tour-actions">
-        <button data-guide-locate @click="emit('jump', stages[index].section)">定位本步</button>
-        <button data-guide-back @click="end(true)">返回原调查</button>
-        <button @click="end(false)" aria-label="保留当前状态并结束导览">留在此步 <X /></button>
-      </div>
-    </div>
-  </aside>
+    </aside>
+  </Teleport>
 </template>
 <style scoped>
 .tour {
@@ -304,5 +306,95 @@ nav [aria-current] span {
 }
 :global(.workbook:has(.tour) .chapters .shortcut[aria-current]) {
   font-weight: 650;
+}
+#feature-rail .spotlight {
+  position: static;
+  background: none;
+  color: var(--book-ink);
+}
+#feature-rail .spotlight .tour-content {
+  display: grid;
+  width: 100%;
+  grid-template-columns: max-content auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px 14px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+#feature-rail .spotlight nav {
+  gap: 3px;
+  flex: auto;
+  overflow: visible;
+}
+#feature-rail .spotlight .tour-content > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  grid-column: 1/-1;
+  text-align: left;
+}
+#feature-rail .spotlight .tour-content > div:first-child b {
+  color: var(--book-action);
+  white-space: nowrap;
+}
+#feature-rail .spotlight .tour-actions {
+  gap: 14px;
+}
+#feature-rail .spotlight .tour-actions button {
+  font-size: 12px;
+  min-height: 27px;
+}
+#feature-rail .spotlight nav button span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+#feature-rail .spotlight nav button[aria-current] {
+  color: var(--book-action);
+}
+#feature-rail .spotlight nav button[aria-current] span {
+  font-weight: bold;
+}
+#feature-rail .spotlight nav button:first-child,
+#feature-rail .spotlight nav button:last-child {
+  color: var(--book-action);
+}
+@media (max-width: 1270px) {
+  #feature-rail .spotlight nav button span {
+    padding-inline: 4px;
+  }
+  #feature-rail .spotlight .tour-actions {
+    gap: 10px;
+  }
+  #feature-rail .spotlight [data-guide-locate] {
+    display: none;
+  }
+}
+@media (max-width: 670px) {
+  #feature-rail .spotlight .tour-content {
+    display: flex;
+    gap: 0 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  #feature-rail .spotlight .tour-content > div:first-child {
+    gap: 5px;
+  }
+  #feature-rail .spotlight nav {
+    justify-content: space-between;
+  }
+  #feature-rail .spotlight nav button span {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  #feature-rail .spotlight .tour-actions {
+    justify-content: space-between;
+  }
+  #feature-rail .spotlight [data-guide-locate] {
+    display: inline-flex;
+  }
 }
 </style>

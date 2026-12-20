@@ -7,6 +7,23 @@ import { comparisonNotice, directionName, signed, sourceName, shortName } from '
 import { comparisonIssue, direction, rosterSummary } from '../../shared/analytics'
 
 const store = useInvestigation()
+const focusRows = computed(() => store.comparison[3].rows.filter((r) => r.participant === store.state.focus))
+const absent = computed(
+  () => !!store.state.focus && !store.current.rows.some((r) => r.participant === store.state.focus),
+)
+function readPerson() {
+  const target = focusRows.value[0]
+  if (!target) return
+  store.change('按委员查原话', {
+    source: absent.value ? 'journalist' : store.state.source,
+    tab: 'stance',
+    search: '',
+    missing: false,
+    recordId: target.stance_id,
+    highlight: [],
+  })
+  emit('trace')
+}
 const emit = defineEmits<{ trace: []; restore: [] }>()
 const personal = computed(() => store.state.scoreView === 'members')
 const claim = (party: 'TROUT' | 'FILAH') => {
@@ -78,7 +95,7 @@ const tally = computed(() => {
         <h2 id="score-heading">{{ personal ? '谁的分差最大？' : '两方各自听了谁的声音？' }}</h2>
       </div>
       <p v-if="personal">
-        同一个人的参与一旦被选入，记录就与记者版一致。连线两端对比他的旅游与渔业均分。横向间距越大，两行业评分相差越多。
+        两方只收录部分委员。对已收录的人，参与记录与记者版一致。连线两端对比他的旅游与渔业均分。横向间距越大，两行业评分相差越多。
       </p>
       <p v-else>
         两方共有 <b>{{ overlap }}</b> 条参与，合并去重后有
@@ -143,7 +160,8 @@ const tally = computed(() => {
           {{ store.current.rows.length }} 条</span
         >
         <span v-if="store.focusedScore && store.state.focus" class="focus-comparison">
-          {{ shortName(store.state.focus) }} 个人分差 {{ signed(store.focusedScore.gap) }}
+          {{ shortName(store.state.focus) }}
+          {{ absent ? '在当前来源无参与记录' : '个人分差 ' + signed(store.focusedScore.gap) }}
         </span>
         <label
           ><input
@@ -194,8 +212,8 @@ const tally = computed(() => {
         <span>{{ claim(p) }}</span>
       </div>
       <p v-if="store.state.focus" class="story-note">
-        <button class="story-action" @click="emit('trace')">
-          核对 {{ shortName(store.state.focus) }} 的原话 ↘
+        <button class="story-action" :disabled="!focusRows.length" @click="readPerson">
+          {{ absent ? '切到记者版核对' : '核对' }} {{ shortName(store.state.focus) }} 的原话 ↘
         </button>
       </p>
     </div>
