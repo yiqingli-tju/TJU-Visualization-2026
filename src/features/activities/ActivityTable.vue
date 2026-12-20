@@ -9,6 +9,8 @@ import { baseRoster, useInvestigation } from '../../shared/store'
 import { roleName, sourceName } from '../../shared/labels'
 import { getEvidence, getVisits, basemap, db } from '../../shared/data'
 const store = useInvestigation()
+defineProps<{embedded?:boolean}>()
+const emit = defineEmits<{desk:[];atlas:[]}>()
 const expanded = ref<Mode | null>(null)
 const edition = defineModel<Edition>('edition', { default: 'paper' })
 // 预览与展开图使用同一来源和锁定范围。悬停只替换预览样本，不改变工作台总数。
@@ -59,10 +61,12 @@ function syncLink() {
     return
   }
   edition.value = params.includes('night') ? 'night' : 'paper'
+  emit('atlas')
   expanded.value = params.includes('meetings') ? 'meetings' : params.includes('compare') ? 'compare' : 'map'
 }
 function openEdition(value: Edition) {
   edition.value = value
+  emit('atlas')
   expanded.value = 'map'
   history.replaceState(history.state, '', '#activities/' + value)
 }
@@ -102,7 +106,7 @@ const marker = (name: string) => {
 }
 </script>
 <template>
-  <section class="panel activities" aria-labelledby="activities-heading">
+  <section v-if="!embedded" class="panel activities" aria-labelledby="activities-heading">
     <div class="panel-head">
       <h2 id="activities-heading">
         <Users />委员活动<span class="label">{{ sourceName[store.state.source] }}</span>
@@ -171,7 +175,7 @@ const marker = (name: string) => {
       <span v-else>点击委员查看明细</span>
     </div>
   </section>
-  <div class="chapter-copy travel-copy">
+  <div v-if="!embedded" class="chapter-copy travel-copy">
     <div class="chapter-tag">02　/　委员活动</div>
     <h2>岛屿之间的足迹。</h2>
     <svg
@@ -180,15 +184,9 @@ const marker = (name: string) => {
       role="img"
       aria-label="到访分布。圆面积表示按城市汇总的到访数，弧线表示同程数最多的三对城市，包含并列。"
     >
-      <defs>
-        <pattern id="sea-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
-          <path d="M0 0L5 5" stroke="currentColor" stroke-width=".5" />
-        </pattern>
-      </defs>
       <g fill="none" stroke="currentColor" stroke-linejoin="round">
         <g v-for="(d, i) in islands" :key="i">
-          <path v-for="width in [34, 24, 13]" :key="width" :d="d ?? ''" :stroke-width="width" opacity=".04" />
-          <path :d="d ?? ''" fill="url(#sea-hatch)" opacity=".48" />
+          <path :d="d ?? ''" fill="currentColor" fill-opacity=".1" opacity=".58" />
         </g>
       </g>
       <path
@@ -237,9 +235,7 @@ const marker = (name: string) => {
       </button>
     </div>
   </div>
-  <Teleport to="body">
-    <ActivityAtlas v-if="expanded" :start="expanded" v-model:edition="edition" @close="closeAtlas" />
-  </Teleport>
+  <ActivityAtlas v-if="embedded && expanded" :start="expanded" v-model:edition="edition" embedded @close="closeAtlas();emit('desk')" />
 </template>
 
 <style scoped>

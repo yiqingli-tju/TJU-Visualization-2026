@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { featureStops } from './features/sources/lead'
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { ArrowLeft, ArrowRight, X } from '@lucide/vue'
 import { initialView, useInvestigation, type Snapshot, type View } from './shared/store'
 import { getStances, getVisits } from './shared/data'
@@ -12,7 +12,7 @@ const overviewLabels = ['指控', '补证', '口径', '活动', '画像', '取�
 const emit = defineEmits<{ jump: [section: string] }>()
 const index = ref(-1)
 const prior = shallowRef<Snapshot>()
-let position = 0
+
 interface Stop {
   question: string
   section: string
@@ -115,7 +115,7 @@ function start(withFeature = false, step = 0) {
   feature.value = withFeature
   if (!prior.value) {
     prior.value = s.capture('导览前的调查')
-    position = window.scrollY
+
   }
   show(step)
 }
@@ -125,7 +125,7 @@ function end(restore: boolean) {
   index.value = -1
   if (restore && snapshot) {
     s.restore(snapshot)
-    nextTick(() => window.scrollTo({ top: position, behavior: 'instant' }))
+    emit('jump','desk')
   }
 }
 s.$onAction(({ name, after }) => {

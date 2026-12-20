@@ -95,18 +95,23 @@
   font-size: 13px;
   color: var(--book-muted);
   padding: 5px 0;
-  border-bottom: 1.5px solid transparent;
+  border-bottom: 0;
 }
 .story-action,
 .story-switch button[aria-pressed='true'],
 .story-links button[aria-pressed='true'] {
   color: var(--book-action);
-  border-color: currentColor;
   font-weight: 600;
 }
 .workbook :is(.story-action, .story-switch button, .story-links button):hover {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  color: var(--book-ink);
+}
+.story-switch button[aria-pressed='true']::before {
+  content:'';
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:currentColor;
 }
 .workbook :is(.study, .book-line) :is(button, a, select, input, [tabindex]):focus-visible {
   outline: 2px solid var(--book-action);

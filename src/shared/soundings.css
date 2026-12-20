@@ -1,0 +1,420 @@
+/* Workbench and investigation views share one quiet horizon. */
+.workbook[data-skin='night'] {
+  --book-bg: #070b0f;
+  --book-ink: #eaf0f1;
+  --book-muted: #a8b8c4;
+  --book-hair: #2a3945;
+  --book-action: #ff6b54;
+  --book-tide: #92bacb;
+  --book-title: 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif;
+  --tour: #8dd2d3;
+  --fish: #f9bc80;
+  --desk-ghost: #14202c;
+}
+.workbook .book-mast {
+  background: color-mix(in srgb, var(--book-bg) 94%, transparent);
+  z-index: 9;
+}
+.workbook .book-mast .book-line {
+  box-sizing: border-box;
+  width: min(100%, 1620px);
+  padding: 0 clamp(16px, 4.1vw, 66px);
+  height: auto;
+  min-height: clamp(58px, 7.3svh, 84px);
+  gap: clamp(15px, 2.4vw, 38px);
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.workbook .book-line button.book-logo {
+  font:
+    600 14px 'Helvetica Neue',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.22em;
+  gap: 11px;
+  display: inline-flex;
+}
+.workbook .book-line button.book-logo svg {
+  display: block;
+  width: 32px;
+  height: 29px;
+}
+.workbook .book-line .chapters {
+  order: 0;
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0;
+  gap: 6px;
+}
+.workbook .book-line nav.chapters .browse {
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  gap: 8px;
+  line-height: 1;
+  min-height: 32px;
+}
+.workbook .book-line nav.chapters .location {
+  display: inline;
+  color: inherit;
+  font-weight: 450;
+}
+.workbook .book-line .book-tools {
+  margin-left: auto;
+  flex-shrink: 1;
+  gap: clamp(1px, 0.46vw, 9px);
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+.workbook .book-tools :is(.quiet, button.outline) {
+  background: none;
+  color: var(--book-muted);
+  border: none;
+  box-shadow: none;
+  padding: 7px 8px;
+  min-height: 34px;
+}
+.workbook .book-tools button.accent,
+.workbook .book-line :is(.book-logo, .quiet, .outline, .chapters button):hover {
+  color: var(--book-action);
+}
+.workbook .book-tools .book-filter {
+  margin: 0;
+}
+.workbook .book-tools .book-filter b {
+  color: var(--book-action);
+  font-family: var(--book-mono);
+}
+.workbook .book-line #feature-rail:empty {
+  display: none;
+}
+.workbook #origin .lead-copy h1 {
+  font-size: clamp(33px, 4vw, 65px);
+  font-weight: 520;
+  letter-spacing: -0.04em;
+}
+.workbook .opening {
+  min-height: 0;
+  padding-top: 5vh;
+  padding-bottom: 6vh;
+}
+.workbook .investigation-scene:before,
+.workbook .study:before {
+  display: none;
+}
+.workbook .source-strip .source-button {
+  border-bottom: none;
+}
+.workbook .source-button[aria-pressed='true'] b {
+  font-weight: 730;
+}
+.workbook .source-strip .source-button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.workbook .source-strip .source-button[aria-pressed='true'] span:before {
+  content: '';
+  display: inline-block;
+  margin-right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.workbook[data-skin='night'] .chapter {
+  --soft: #101920;
+  --line: var(--book-hair);
+  --teal: var(--book-action);
+}
+.workbook[data-skin='night']
+  .panel
+  :is(
+    .lock,
+    .seg button[aria-pressed='true'],
+    .activity-bar i,
+    .rec-row[aria-pressed='true'],
+    .person[aria-pressed='true'],
+    .score-row[aria-pressed='true'],
+    .topic-tag,
+    .tag,
+    .icon:hover,
+    code,
+    .search input
+  ) {
+  background: var(--desk-ghost);
+  color: var(--book-ink);
+}
+html:has(.workbook[data-skin='night']) {
+  background: #070b0f;
+}
+@media (max-width: 770px) {
+  .workbook .book-mast .book-line {
+    gap: 13px;
+  }
+  .workbook .book-line .book-tools :is(.quiet, .outline) {
+    min-width: 30px;
+    padding: 6px;
+  }
+  .workbook .book-line .book-tools :is(.outline span, .outline svg:last-child, .book-filter span) {
+    display: none;
+  }
+  .workbook .book-line button.book-logo {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .workbook .book-line button.book-logo svg {
+    width: 26px;
+    height: 22px;
+  }
+}
+@media (max-width: 580px) {
+  .workbook .book-mast .book-line {
+    gap: 10px;
+    padding: 0 14px;
+    min-height: 52px;
+  }
+  .workbook .book-line nav.chapters .location {
+    display: none;
+  }
+  .workbook .book-line .book-tools {
+    gap: 0;
+  }
+  .workbook .book-line .book-tools :is(.quiet, .outline) {
+    width: 29px;
+    min-width: 0;
+    padding: 3px;
+  }
+  .workbook .book-line .book-tools :is(.quiet, .outline) svg {
+    width: 15px;
+    height: 15px;
+  }
+  .workbook .book-line .book-tools .book-filter b {
+    position: absolute;
+    font-size: 9px;
+    transform: translate(10px, -9px);
+  }
+}
+@media (min-width: 386px) and (max-width: 488px) {
+  .workbook .book-line button.book-logo svg {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .workbook .book-line button.book-logo span {
+    display: none;
+  }
+  .workbook .book-mast .book-line {
+    gap: 15px;
+  }
+  .workbook .book-line .book-tools :is(.quiet, .outline) {
+    width: 30px;
+  }
+}
+
+.workbook .active-filters button.tag {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--book-ink);
+  text-decoration: none;
+  padding: 5px 0;
+}
+.workbook .active-filters button.tag svg {
+  color: var(--book-muted);
+}
+.workbook .active-filters button.tag:hover {
+  color: var(--book-action);
+}
+.workbook .book-mast .book-line:has(.spotlight) {
+  gap: 8px;
+  flex-wrap: wrap;
+  width: min(97%, 1620px);
+  padding-inline: 1%;
+}
+.workbook .book-mast .book-line:has(.spotlight) #feature-rail {
+  flex-grow: 1;
+}
+.workbook[data-skin='night'] {
+  color-scheme: dark;
+  --teal: var(--book-tide);
+}
+.workbook .book-cta button {
+  border-bottom: 0;
+}
+.workbook .story-head h2 {
+  font-weight: 510;
+  letter-spacing: -0.03em;
+  font-size: clamp(26px, 3.05vw, 48px);
+}
+.workbook .chapter-tag {
+  color: var(--book-muted);
+  letter-spacing: 0.12em;
+  font-weight: 470;
+}
+.workbook .study .story-action {
+  color: var(--book-ink);
+  font-weight: 500;
+}
+.workbook .study .story-action:hover {
+  color: var(--book-action);
+}
+.case-dialog {
+  --surface: #f8f6ee;
+  --ink: #20332e;
+  --dim: #425957;
+  --soft: #eaeee7;
+  --line: #b4c4bd;
+  --muted: var(--dim);
+  --teal: #a24222;
+  --button-ink: #fff;
+  --mint: transparent;
+  --invalid: #973c33;
+  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: none;
+  width: min(94%, 620px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+:where(body:has(.workbook[data-skin='night'])) .case-dialog,
+dialog.oa[data-skin='night'] .case-dialog {
+  --surface: #0b1117;
+  --ink: #ecf1f4;
+  --dim: #bac9d1;
+  --muted: #9cb1c1;
+  --soft: #14222b;
+  --line: #324654;
+  --teal: #ff7861;
+  --button-ink: #100d0c;
+  --invalid: #ffab9b;
+  color-scheme: dark;
+}
+dialog.case-dialog::backdrop {
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  backdrop-filter: blur(10px);
+}
+.case-dialog[open] {
+  animation: rise-log 0.21s ease-out;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.case-dialog .modal {
+  padding: clamp(18px, 3vw, 40px);
+}
+.case-dialog .modal h2 {
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 520;
+  margin: 0 0 10px;
+}
+.case-dialog .modal .choices label {
+  background: none;
+  padding: 8px 0;
+}
+.case-dialog .choices label:has(input:checked) {
+  color: var(--teal);
+}
+.case-dialog .modal :is(select, input:not([type='checkbox'], [type='file'])) {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 0;
+  padding-inline: 0;
+  box-shadow: none;
+}
+.case-dialog .modal select option {
+  background: var(--surface);
+}
+.case-dialog .modal .form-end {
+  border: 0;
+}
+.case-dialog .modal .simulation-result {
+  background: transparent;
+  border-radius: 0;
+  padding: 10px 0;
+}
+.case-dialog .modal .simulation-result b {
+  color: var(--teal);
+  font:
+    500 24px ui-monospace,
+    monospace;
+}
+.case-dialog .modal .primary {
+  color: var(--teal);
+  font-weight: 610;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.case-dialog .modal :is(.quiet, .primary, .plain, .file-btn, .icon, .history-step):hover {
+  color: var(--teal);
+  text-decoration: none;
+  background: transparent;
+}
+.case-dialog .modal :is(.seg, .seg button) {
+  background: transparent;
+  padding-left: 0;
+  box-shadow: none;
+  border: 0;
+  gap: 9px;
+}
+.case-dialog .modal .seg button[aria-pressed='true'] {
+  color: var(--teal);
+}
+.case-dialog .modal .danger {
+  color: var(--invalid);
+}
+.case-dialog :is(.history-step, .saved) {
+  border: 0;
+  padding: 10px 0;
+}
+.case-dialog .modal .history-step[disabled] {
+  opacity: 1;
+  color: var(--teal);
+}
+.case-dialog .modal :is(.history-step, .saved) small {
+  color: var(--muted);
+}
+@media (max-width: 750px) {
+  .workbook .book-mast .book-line:has(.spotlight) {
+    width: 100%;
+    padding: 4px 12px;
+  }
+  .workbook .book-mast .book-line:has(.spotlight) #feature-rail {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+  .workbook .book-line:has(.spotlight) .book-tools .quiet {
+    padding: 4px;
+  }
+  .case-dialog .modal {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-dialog[open] {
+    animation: none;
+  }
+}
+
+.workbook .panel .record-title,
+.workbook .panel .record-title .row {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.workbook .panel .record-title .row button {
+  white-space: nowrap;
+}
+@media (max-width: 435px) {
+  .workbook .panel .record-title .row {
+    gap: 6px 10px;
+  }
+  .workbook .panel .record-title .row button {
+    font-size: 12px;
+  }
+}

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { geoMercator, geoPath, geoGraticule } from 'd3'
 import { ArrowLeftRight, Network, Minus, Plus, Scan, RotateCcw } from '@lucide/vue'
 import { basemap, db, getEvidence } from '../../shared/data'
+import roadGraph from '../../../data/clean/roads.json'
 import { sourceName, zoneName } from '../../shared/labels'
 import { fmt, useAtlas, zoneColor } from './atlas'
 import { geography, placeSymbols, featuredLinks, type GeoPoint, type Geography, type CityPair } from './model'
@@ -62,6 +63,16 @@ const islands = computed(() => {
   return basemap.features
     .filter((f) => f.properties.kind === 'Island')
     .map((f) => ({ name: f.properties.name, path: draw(f) ?? '', center: draw.centroid(f) }))
+})
+// Use the same official road graph at both scales. Projection changes with the window,
+ // whereas pan and zoom transform the parent group without re-parsing the graph.
+const roadPath = computed(() => {
+  const project = projection.value
+  const points = roadGraph.nodes.map(([, lon, lat]) => {
+    const [x, y] = project([Number(lon), Number(lat)])!
+    return x.toFixed(4) + ',' + y.toFixed(4)
+  })
+  return roadGraph.links.map(([a, b]) => 'M' + points[a] + 'L' + points[b]).join('')
 })
 const marineAreas = computed(() => {
   const draw = geoPath(projection.value)
@@ -459,30 +470,14 @@ const brushed = computed(() => a.state.timeBrush && !a.selected.length && !a.sto
       @pointerdown.self="start($event, 'pan')"
     >
       <defs>
-        <pattern
-          id="oa-sand"
-          width="5"
-          height="5"
-          patternUnits="userSpaceOnUse"
-          :patternTransform="'scale(' + 1 / zoom + ')'"
-        >
-          <path d="M0 5 L5 0" stroke="var(--map-engrave)" stroke-width=".6" />
-        </pattern>
         <linearGradient id="oa-land" x1="0" x2=".84" y1="0" y2="1">
           <stop stop-color="var(--map-high)" />
           <stop offset="1" stop-color="var(--map-low)" />
         </linearGradient>
-        <pattern id="oa-ocean" width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="3" cy="2" r=".56" fill="var(--map-dots)" />
-        </pattern>
-        <clipPath id="oa-coastline">
-          <path v-for="i in islands" :key="i.name" :d="i.path" />
-        </clipPath>
         <clipPath id="oa-left"><rect :width="widthRatio" :height="h" /></clipPath>
         <clipPath id="oa-right"><rect :x="widthRatio" :width="w - widthRatio" :height="h" /></clipPath>
       </defs>
       <g pointer-events="none" class="hydrography">
-        <rect :width="w" :height="h" fill="url(#oa-ocean)" />
         <g :transform="'translate(' + panX + ' ' + panY + ') scale(' + zoom + ')'">
           <path
             :d="graticule"
@@ -508,42 +503,15 @@ const brushed = computed(() => a.state.timeBrush && !a.selected.length && !a.sto
           </g>
           <g v-for="i in islands" :key="i.name" stroke-linejoin="round" fill="none">
             <path
-              v-for="(b, k) in [76, 74, 55, 53, 39, 37, 25, 23, 15, 13, 6]"
-              :key="b"
-              :d="i.path"
-              vector-effect="non-scaling-stroke"
-              :stroke="k % 2 === 0 ? 'var(--map-shelf)' : 'var(--map-sea)'"
-              :stroke-opacity="b === 6 ? 0.56 : 0.7"
-              :stroke-width="b"
-            />
-            <path
               :d="i.path"
               fill="url(#oa-land)"
               vector-effect="non-scaling-stroke"
               stroke="var(--map-shore)"
               stroke-width="1.1"
             />
-            <path :d="i.path" fill="url(#oa-sand)" />
           </g>
-          <g clip-path="url(#oa-coastline)" fill="none" stroke-linejoin="round">
-            <path
-              v-for="i in islands"
-              :key="i.name"
-              :d="i.path"
-              vector-effect="non-scaling-stroke"
-              stroke="var(--map-edge)"
-              stroke-width="8"
-              opacity=".45"
-            />
-            <path
-              v-for="i in islands"
-              :key="i.name"
-              :d="i.path"
-              vector-effect="non-scaling-stroke"
-              stroke="var(--map-shore)"
-              stroke-width="1.7"
-            />
-          </g>
+          <path :d="roadPath" stroke="var(--map-type)" stroke-width=".72" fill="none"
+            vector-effect="non-scaling-stroke" :opacity="zoom > 4 ? .46 : .25" />
         </g>
         <g
           v-if="world && zoom === 1"

@@ -100,7 +100,33 @@ def load(zip_path):
         for name, member in (("journalist", "journalist.json"), ("TROUT", "TROUT.json"), ("FILAH", "FILAH.json")):
             graphs[name] = json.loads(z.read("MC2_release/" + member))
         geo = json.loads(z.read("MC2_release/oceanus_map.geojson"))
-    return graphs, geo
+        roads = json.loads(z.read("MC2_release/road_map.json"))
+    return graphs, geo, roads
+
+
+def build_roads(graph, places):
+    """无向路网只画端点连接。原 ID 供核对，数组下标用于紧凑存储。"""
+    if graph["directed"]:
+        raise ValueError("路网方向已变更，不能按无向端点合并")
+    nodes, index = [], {}
+    for n in graph["nodes"]:
+        key = sid(n["id"])
+        x, y = n["longitude"], n["latitude"]
+        if not key or key in index or not (-180 <= x <= 180 and -90 <= y <= 90):
+            raise ValueError(f"路网节点或坐标无效 {key}")
+        index[key] = len(nodes)
+        nodes.append([key, round(x, 7), round(y, 7)])
+    matched = 0
+    for p in places:
+        if p["coords_missing"]:
+            continue
+        _, x, y = nodes[index[p["place_id"]]]
+        if abs(x - p["lon"]) > 1e-6 or abs(y - p["lat"]) > 1e-6:
+            raise ValueError(f"地点与路网坐标不一致 {p['place_id']}")
+        matched += 1
+    pairs = {tuple(sorted((index[sid(edge["source"])], index[sid(edge["target"])])))
+             for edge in graph["links"]}
+    return {"nodes": nodes, "links": sorted(pairs)}, matched
 
 
 def signed_area(ring):
@@ -203,7 +229,7 @@ def order_visits(rows):
 
 def clean(zip_path, out_dir):
     rep = Report()
-    graphs, geo = load(zip_path)
+    graphs, geo, road_graph = load(zip_path)
     J = graphs["journalist"]
 
     raw_counts = {k: (len(g["nodes"]), len(g["links"])) for k, g in graphs.items()}
@@ -395,6 +421,7 @@ def clean(zip_path, out_dir):
               f"落在某个多边形内 {sum(1 for p in places if p['island'])} 个，其余在多边形外，只记录最近城市",
               "zone_detail 的写法：" + "、".join(f"{k} {v}" for k, v in zd_shapes.most_common())])
     basemap, open_rings, rewound = build_basemap(geo)
+    roads, matched = build_roads(road_graph, places)
     kinds = Counter(f["properties"]["kind"] for f in basemap["features"])
     bx = basemap["bbox"]
     outside = [p["place_id"] for p in places if not p["coords_missing"]
@@ -410,7 +437,10 @@ def clean(zip_path, out_dir):
               f"多边形 {sum(f['geometry']['type'] == 'Polygon' for f in basemap['features'])} 个，"
               f"点 {sum(f['geometry']['type'] == 'Point' for f in basemap['features'])} 个；"
               f"补闭合的多边形环 {open_rings} 个，调整方向的环 {rewound} 个",
-              f"范围：经度 {bx[0]:.3f} ~ {bx[2]:.3f}，纬度 {bx[1]:.3f} ~ {bx[3]:.3f}；有坐标的地点全部落在范围内"])
+              f"范围：经度 {bx[0]:.3f} ~ {bx[2]:.3f}，纬度 {bx[1]:.3f} ~ {bx[3]:.3f}；有坐标的地点全部落在范围内",
+              f"用 road_map.json 的节点 ID 逐一核对 {matched} 个有坐标地点。保留路网全部 {len(roads['nodes'])} 个节点，"
+              f"把 {len(road_graph['links'])} 条无向边按端点去重为 {len(roads['links'])} 对，作为地图和局部放大的底图。"
+              "相连只表示路网邻接，无法据此确定委员走过的路线。"])
     place_ids = {p["place_id"] for p in places}
 
     # 6. 会议、议题、讨论与计划 -----------------------------------------
@@ -751,6 +781,8 @@ def clean(zip_path, out_dir):
         json.dump(bundle, f, ensure_ascii=False, separators=(",", ":"))
     with open(out_dir / "basemap.json", "w", encoding="utf-8") as f:
         json.dump(basemap, f, ensure_ascii=False, separators=(",", ":"))
+    with open(out_dir / "roads.json", "w", encoding="utf-8") as f:
+        json.dump(roads, f, ensure_ascii=False, separators=(",", ":"))
 
     write_report(out_dir / "清洗报告.md", rep, tables, check_rows, zip_path)
     return tables
@@ -787,7 +819,9 @@ def write_report(path, rep, tables, check_rows, zip_path):
     for name, (rows, _) in tables.items():
         lines.append(f"| `{name}.csv` | {len(rows)} | {desc[name]} |")
     lines += ["", "另有 `basemap.json`：Oceanus 地图底图（岛屿、渔场、保护区多边形，城市与浮标点），"
-              "由原包 `oceanus_map.geojson` 整理而来，不属于记者版记录，没有来源标记。", ""]
+              "由原包 `oceanus_map.geojson` 整理而来，不属于记者版记录，没有来源标记。", "",
+              "`roads.json` 保存赛题路网。nodes 依次为原始节点 ID、经度、纬度，保留 7 位小数。"
+              "links 的两项为端点在 nodes 中从 0 起算的下标。", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 

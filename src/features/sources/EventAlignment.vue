@@ -16,7 +16,7 @@ import {
 import WeekSpiral from './WeekSpiral.vue'
 import { hasOrganization } from '../../shared/data'
 const s = useInvestigation()
-const emit = defineEmits<{ trace: []; map: []; relations: [] }>()
+const emit = defineEmits<{ trace: []; map: []; relations: []; desk: [] }>()
 const kind = computed(() => s.state.alignmentKind ?? 'stance')
 const weekChart = ref<InstanceType<typeof WeekSpiral>>()
 const spiral = computed(() => kind.value !== 'stance' && s.state.alignmentLayout === 'week')
@@ -174,6 +174,11 @@ function actors() {
     highlight: [{ kind: 'stance', id: r.id }],
   })
   emit('relations')
+}
+function viewOnDesk() {
+  if (!pinned.value) return
+  choose(pinned.value)
+  emit('desk')
 }
 function jumpMap() {
   if (!pinned.value) return
@@ -443,6 +448,7 @@ function appear(v: Aligned | undefined) {
         <p v-if="kind === 'stance'" class="story-quote" lang="en">{{ selectedRow.quote || '缺少理由' }}</p>
         <code>{{ selectedRow.id }}</code>
         <div class="story-links">
+          <button class="story-action" @click="viewOnDesk" data-align-desk>工作台对照 ↑</button>
           <button class="story-action" @click="trace" data-align-trace>查记者版原始记录 ↘</button
           ><button v-if="kind !== 'stance'" class="story-action" @click="jumpMap">去地图核查 ↗</button
           ><button class="story-action" v-else-if="hasOrg" data-align-actors @click="actors">

@@ -15,13 +15,13 @@ import {
   Moon,
   X,
 } from '@lucide/vue'
+import SoundingMark from '../../shared/components/SoundingMark.vue'
 import { sourceName, shortName, topicName } from '../../shared/labels'
 import { getEvidence } from '../../shared/data'
 import FilterDialog from '../../shared/components/FilterDialog.vue'
 import HistoryDialog from '../../shared/components/HistoryDialog.vue'
 import DialogFrame from '../../shared/components/DialogFrame.vue'
 import InvestigationScene from '../../shared/components/InvestigationScene.vue'
-import SeaField from '../../shared/components/SeaField.vue'
 import { provideAtlas, type Mode, type Edition } from './atlas'
 import NightDial from './NightDial.vue'
 import OceanMap from './OceanMap.vue'
@@ -31,9 +31,14 @@ import Meetings from './Meetings.vue'
 import './atlas.css'
 import './openAtlas.css'
 
-const props = defineProps<{ start: Mode }>()
+const props = defineProps<{ start: Mode; embedded?: boolean }>()
 const edition = defineModel<Edition>('edition', { required: true })
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; desk: [] }>()
+let returnTrip = false
+function backToDesk() {
+  returnTrip = true
+  dialog.value?.close()
+}
 const a = provideAtlas(props.start)
 const store = a.store
 const dialog = ref<HTMLDialogElement>()
@@ -90,8 +95,8 @@ const comparisonHint = computed(() => {
   return '固定' + sourceName[source] + '的 ' + count + ' 次行程，与记者版对照'
 })
 onMounted(() => {
-  dialog.value?.showModal()
-  dialog.value?.focus()
+  if(props.embedded)dialog.value?.show()
+  else {dialog.value?.showModal(); dialog.value?.focus()}
 })
 watch(
   () => a.mode,
@@ -100,38 +105,23 @@ watch(
 function close() {
   a.clearHover()
   emit('close')
+  if (returnTrip) emit('desk')
 }
 </script>
 
 <template>
   <dialog
     ref="dialog"
-    aria-label="委员活动图谱"
+    :class="{docked:embedded}" aria-label="委员活动图谱"
     class="oa"
     :data-skin="edition"
     :data-mode="a.mode"
     @close="close"
   >
-    <SeaField :night="edition === 'night'" />
     <div class="oa-header">
       <div class="oa-bound oa-hrow">
         <div class="oa-brand">
-          <svg
-            viewBox="0 0 40 40"
-            aria-hidden="true"
-            width="37"
-            height="37"
-            fill="none"
-            stroke="currentColor"
-          >
-            <circle cx="20" cy="20" r="16" opacity=".55" />
-            <circle cx="20" cy="20" r="12.8" stroke-dasharray="1 3" />
-            <path d="M20 0V8 M20 32V40 M0 20H8 M32 20H40" />
-            <g transform="rotate(29 20 20)">
-              <path d="M20 3L24 20 20 37 16 20Z" fill="var(--oa-panel)" />
-              <path d="M20 3L24 20H16Z" fill="var(--oa-accent)" stroke="var(--oa-accent)" />
-            </g>
-          </svg>
+          <SoundingMark />
           <div>Oceanus<span>委员活动图谱</span></div>
         </div>
         <nav aria-label="分析视角">
@@ -267,7 +257,7 @@ function close() {
               ↺ 返回环形日历
             </button>
           </div>
-          <Inspector :key="'side' + a.resetIndex" />
+          <Inspector :key="'side' + a.resetIndex" @desk="backToDesk" />
           <Timeline :key="'time' + a.resetIndex" />
         </InvestigationScene>
       </template>
@@ -276,7 +266,7 @@ function close() {
         <span>{{
           a.mode === 'meetings'
             ? '表态分差反映材料中的评分。仅两场会议有日期，无法直接换算开会时长。'
-            : '合成数据 · 地名与坐标来自记者版。行程记录可能不完整，图中连线仅表示同程关联。'
+            : '灰线为赛题路网，城市间弧线表示同程关联，无法推断实际路线。'
         }}</span>
       </div>
     </div>

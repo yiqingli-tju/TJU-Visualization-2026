@@ -1,0 +1,343 @@
+:where(.soundings, #local-proof) .desk-name {
+  font-weight: 570;
+  letter-spacing: -0.016em;
+  font-size: clamp(21px, 1.82vw, 30px);
+  gap: 10px;
+  line-height: 1.4;
+}
+:where(.soundings, #local-proof) .desk-name svg,
+:where(.soundings, #local-proof) .desk-beyond svg {
+  width: 17px;
+  height: 17px;
+  color: var(--book-muted);
+}
+:where(.soundings, #local-proof) .desk-beyond button:hover svg,
+:where(.soundings, #local-proof) .desk-name:hover svg {
+  color: inherit;
+}
+:where(.soundings, #local-proof) .desk-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 5px var(--desk-side) 12px;
+  font-size: 12px;
+  color: var(--book-muted);
+}
+:where(.soundings, #local-proof) .desk-limit svg {
+  width: 13px;
+  height: 13px;
+}
+:where(.soundings, #local-proof) .desk-bottom {
+  display: flex;
+  gap: 12px 28px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--book-muted);
+  font-size: clamp(11px, 0.86vw, 13px);
+  padding: 0 var(--desk-side) 35px;
+}
+:where(.soundings, #local-proof) .desk-notes,
+:where(.soundings, #local-proof) .desk-beyond {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+:where(.soundings, #local-proof) .desk-beyond button {
+  color: var(--book-ink);
+  font-weight: 510;
+  font-size: clamp(12px, 1vw, 15px);
+  min-height: 36px;
+}
+:where(.soundings, #local-proof) .no-log {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  justify-items: start;
+  min-height: 62svh;
+  gap: 24px;
+}
+:where(.soundings, #local-proof) .no-log p {
+  font-size: clamp(18px, 2vw, 30px);
+}
+:where(.soundings, #local-proof) .log-sheet {
+  padding: 0;
+  background: var(--book-bg);
+  color: var(--book-ink);
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  max-width: none;
+  width: min(94%, 830px);
+  max-height: 89svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--book-muted) transparent;
+}
+:where(.soundings, #local-proof) .log-sheet::backdrop {
+  background: color-mix(in srgb, var(--book-bg) 82%, transparent);
+  backdrop-filter: blur(12px);
+}
+:where(.soundings, #local-proof) .log-sheet[open] {
+  animation: rise-log 0.24s ease-out;
+}
+@keyframes rise-log {
+  from {
+    transform: translateY(13px);
+    opacity: 0.65;
+  }
+}
+:where(.soundings, #local-proof) .log-sheet article {
+  padding: 0 clamp(12px, 3.4vw, 46px) 30px;
+}
+:where(.soundings, #local-proof) .log-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: var(--book-bg);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 28px 0 15px;
+}
+:where(.soundings, #local-proof) .log-sheet h2 {
+  line-height: 1.2;
+  display: block;
+  letter-spacing: -0.025em;
+  font-size: clamp(20px, 2.5vw, 34px);
+  font-weight: 520;
+}
+:where(.soundings, #local-proof) .log-sheet .log-id,
+:where(.soundings, #local-proof) .log-sheet .desk-back {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--book-muted);
+  margin: 0 0 5px;
+}
+:where(.soundings, #local-proof) .log-sheet .log-note {
+  font-size: 13px;
+  color: var(--book-muted);
+  line-height: 1.8;
+  margin: 0 0 15px;
+  overflow-wrap: anywhere;
+}
+:where(.soundings, #local-proof) .sheet-close {
+  min-height: 36px;
+  min-width: 36px;
+}
+:where(.soundings, #local-proof) .sheet-close svg {
+  width: 22px;
+  height: 22px;
+}
+:where(.soundings, #local-proof) .log-sheet button:is(:hover, [aria-pressed='true']),
+:where(.soundings, #local-proof) .log-sheet .current {
+  color: var(--book-action);
+}
+:where(.soundings, #local-proof) .log-sheet code {
+  background: none;
+  padding: 0;
+  margin: 3px 0;
+  letter-spacing: 0;
+  user-select: text;
+}
+:where(.soundings, #local-proof) .log-sheet button small,
+:where(.soundings, #local-proof) .log-sheet small,
+:where(.soundings, #local-proof) .log-sheet code {
+  color: var(--book-muted);
+  font-size: 12px;
+  font-weight: 430;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where(.soundings, #local-proof) .log-sheet .log-person,
+:where(.soundings, #local-proof) .trip-result,
+:where(.soundings, #local-proof) .proof-hit,
+:where(.soundings, #local-proof) .proof-head,
+:where(.soundings, #local-proof) .other-hit {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 15px;
+  padding: 14px 0;
+  font-size: 14px;
+}
+:where(.soundings, #local-proof) .log-sheet .log-person {
+  font-size: 16px;
+}
+:where(.soundings, #local-proof) .log-person svg {
+  width: 100%;
+  height: auto;
+  fill: var(--book-muted);
+}
+:where(.soundings, #local-proof) .log-person:hover svg,
+:where(.soundings, #local-proof) .log-person[aria-pressed='true'] svg {
+  fill: var(--book-action);
+}
+:where(.soundings, #local-proof) .log-person span small,
+:where(.soundings, #local-proof) .trip-result span small {
+  display: block;
+  margin-top: 3px;
+}
+:where(.soundings, #local-proof) .log-person > small,
+:where(.soundings, #local-proof) .trip-result > small {
+  text-align: right;
+}
+:where(.soundings, #local-proof) .log-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  color: var(--book-muted);
+  margin-bottom: 10px;
+}
+:where(.soundings, #local-proof) .log-search input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--book-ink);
+  height: 36px;
+  border-bottom: 1px solid var(--book-hair);
+  border-radius: 0;
+}
+:where(.soundings, #local-proof) .trip-result {
+  grid-template-columns: 132px 1fr 54px;
+}
+:where(.soundings, #local-proof) .proof-hit,
+:where(.soundings, #local-proof) .proof-head {
+  grid-template-columns: 114px minmax(0, 1fr) repeat(3, 55px);
+  text-align: center;
+  gap: 10px;
+  font-size: 14px;
+}
+:where(.soundings, #local-proof) .proof-head {
+  color: var(--book-muted);
+  font-size: 11px;
+  padding: 12px 0 2px;
+}
+:where(.soundings, #local-proof) .proof-head span:nth-child(-n + 2),
+:where(.soundings, #local-proof) .proof-hit button {
+  text-align: left;
+}
+:where(.soundings, #local-proof) .proof-hit button {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+:where(.soundings, #local-proof) .proof-hit button svg {
+  height: 13px;
+  vertical-align: middle;
+}
+:where(.soundings, #local-proof) .proof-hit :is(code, small) {
+  display: block;
+}
+:where(.soundings, #local-proof) .proof-hit .current {
+  color: var(--book-action);
+}
+:where(.soundings, #local-proof) .other-sources {
+  margin: 8px 0 24px;
+}
+:where(.soundings, #local-proof) .other-hit {
+  grid-template-columns: 1fr 1.05fr 1.5fr;
+  gap: 10px;
+  padding: 6px 0;
+}
+:where(.soundings, #local-proof) .other-hit code {
+  text-align: right;
+}
+@media (max-width: 950px) {
+  :where(.soundings, #local-proof) .desk-bottom {
+    gap: 11px;
+    justify-content: flex-start;
+  }
+  :where(.soundings, #local-proof) .desk-notes,
+  :where(.soundings, #local-proof) .desk-beyond {
+    gap: 6px 16px;
+  }
+  :where(.soundings, #local-proof) .desk-name {
+    font-size: 19px;
+  }
+}
+@media (max-width: 714px) {
+  :where(.soundings, #local-proof) .desk-name {
+    font-size: 17px;
+    gap: 6px;
+  }
+  :where(.soundings, #local-proof) .desk-name svg {
+    width: 14px;
+    height: 14px;
+  }
+  :where(.soundings, #local-proof) .desk-bottom {
+    padding-bottom: 20px;
+    justify-content: space-between;
+  }
+  :where(.soundings, #local-proof) .desk-notes {
+    gap: 5px 12px;
+  }
+  :where(.soundings, #local-proof) .desk-beyond {
+    gap: 3px 16px;
+  }
+  :where(.soundings, #local-proof) .desk-beyond svg {
+    width: 14px;
+    height: 14px;
+  }
+  :where(.soundings, #local-proof) .log-person > small,
+  :where(.soundings, #local-proof) .trip-result > small,
+  :where(.soundings, #local-proof) .log-sheet code,
+  :where(.soundings, #local-proof) .log-sheet small {
+    font-size: 11px;
+  }
+  :where(.soundings, #local-proof) .log-sheet .log-person {
+    grid-template-columns: 1fr 1fr 104px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  :where(.soundings, #local-proof) .proof-hit,
+  :where(.soundings, #local-proof) .proof-head {
+    grid-template-columns: 56px minmax(0, 1fr) repeat(3, minmax(32px, 10%));
+    gap: 5px;
+    font-size: 12px;
+  }
+  :where(.soundings, #local-proof) .proof-head {
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+  :where(.soundings, #local-proof) .trip-result {
+    grid-template-columns: 82px 1fr 34px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  :where(.soundings, #local-proof) .other-hit {
+    grid-template-columns: 1fr 1fr;
+    gap: 1px 9px;
+  }
+  :where(.soundings, #local-proof) .other-hit code {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+}
+@media (max-width: 420px) {
+  :where(.soundings, #local-proof) .desk-name {
+    font-size: 15px;
+  }
+  :where(.soundings, #local-proof) .desk-notes,
+  :where(.soundings, #local-proof) .desk-beyond {
+    gap: 3px 10px;
+  }
+  :where(.soundings, #local-proof) .desk-beyond button {
+    gap: 4px;
+    font-size: 11px;
+  }
+  :where(.soundings, #local-proof) .desk-beyond button:not(:first-child) svg {
+    display: none;
+  }
+  :where(.soundings, #local-proof) .log-sheet .log-person {
+    grid-template-columns: 1fr 50px 103px;
+  }
+}

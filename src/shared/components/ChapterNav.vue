@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
 import { List, X } from '@lucide/vue'
 const emit = defineEmits<{ jump: [id: string]; atlas: [] }>()
 const entries = [
+  ['desk', '联动工作台', '首页', '从行程、时刻和来源追到委员表态。'],
   ['origin', '材料来源', '起点', '哪位委员同时被两方遗漏？'],
   ['scores-room', '行业分差', 'Q1', '两方各自的评分能支持指控吗？'],
   ['restore-room', '补回证据', 'Q3', '补到哪一步，分差改变方向？'],
@@ -16,79 +17,20 @@ const entries = [
   ['rosters-room', '换人实验', 'Q5', '只替换一人，方向能否翻转？'],
   ['evidence-room', '原始证据', '核查', '回查关系 ID、原文与原始字段。'],
 ] as const
-const main = [
-  'origin',
-  'scores-room',
-  'restore-room',
-  'alignment-room',
-  'activities',
-  'people-room',
-  'rosters-room',
-  'evidence-room',
-]
-const sections = entries.filter(([k]) => main.includes(k))
-const current = ref<string>('origin')
-const label = ref('材料来源')
+const props = defineProps<{ active: string }>()
+const label = computed(() => entries.find(([k]) => k === props.active)?.[1] ?? '联动工作台')
 const menu = ref<HTMLDialogElement>()
-let frame = 0
-function track() {
-  frame = 0
-  const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
-  const part = end
-    ? entries.at(-1)
-    : [...entries].reverse().find(([id]) => {
-        const scene = id === 'activities' ? null : document.getElementById(id)
-        return (
-          !!scene &&
-          scene.getBoundingClientRect().top <= Math.min(330, Math.max(172, window.innerHeight * 0.33))
-        )
-      })
-  if (part) {
-    label.value = part[1]
-    current.value =
-      (
-        {
-          'traces-room': 'activities',
-          'sampling-room': 'people-room',
-          'voices-room': 'people-room',
-          'rules-room': 'restore-room',
-        } as Record<string, string>
-      )[part[0]] ?? part[0]
-  }
-}
-function schedule() {
-  if (!frame) frame = requestAnimationFrame(track)
-}
 function go(id: string) {
   menu.value?.close()
   if (id === 'activities') emit('atlas')
   else emit('jump', id)
 }
-onMounted(() => {
-  schedule()
-  window.addEventListener('scroll', schedule, { passive: true })
-  window.addEventListener('resize', schedule)
-})
-onUnmounted(() => {
-  cancelAnimationFrame(frame)
-  window.removeEventListener('scroll', schedule)
-  window.removeEventListener('resize', schedule)
-})
 </script>
 <template>
   <nav aria-label="调查章节" class="chapters">
-    <span class="location">{{ label }}</span>
-    <button
-      v-for="[id, name] of sections"
-      class="shortcut"
-      :data-shortcut="id"
-      :key="id"
-      :aria-current="id === current ? 'location' : undefined"
-      @click="go(id)"
-    >
-      {{ name }}
+    <button @click="menu?.showModal()" class="browse" aria-label="全部调查章节">
+      <List /><span class="location">{{ label === '联动工作台' ? '调查目录' : label }}</span>
     </button>
-    <button @click="menu?.showModal()" class="browse" aria-label="全部调查章节"><List />目录</button>
   </nav>
   <dialog ref="menu" aria-label="全部调查章节" class="contents" @click.self="menu?.close()">
     <div>
@@ -98,6 +40,7 @@ onUnmounted(() => {
       </header>
       <button
         class="toc-line"
+        :aria-current="label === name ? 'location' : undefined"
         v-for="[id, name, q, desc] of entries"
         :key="id"
         :data-chapter="id"
@@ -119,21 +62,6 @@ onUnmounted(() => {
 .chapters button {
   padding: 7px 0;
 }
-.chapters .shortcut[aria-current] {
-  color: var(--book-action);
-  font-weight: 670;
-  position: relative;
-}
-.chapters .shortcut[aria-current]:after {
-  content: '';
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  bottom: -3px;
-  left: calc(50% - 2.5px);
-  border-radius: 50%;
-}
 .chapters .browse {
   color: var(--book-muted);
   display: inline-flex;
@@ -154,7 +82,11 @@ onUnmounted(() => {
   overflow: auto;
   border: none;
   border-radius: 2px;
-  box-shadow: 0 20px 80px #15282a38;
+  box-shadow: none;
+}
+.contents::backdrop {
+  background: color-mix(in srgb, var(--book-bg) 80%, transparent);
+  backdrop-filter: blur(11px);
 }
 .contents > div {
   padding: clamp(17px, 3.2vw, 42px);
@@ -173,7 +105,7 @@ onUnmounted(() => {
   grid-template-columns: 50px 103px 1fr;
   width: 100%;
   padding: 10px 0;
-  border-top: 1px solid var(--muteline);
+  border: none;
   text-align: left;
 }
 .toc-line b {
@@ -187,48 +119,8 @@ onUnmounted(() => {
 .toc-line:hover b {
   color: var(--book-action);
 }
-@media (max-width: 1240px) {
-  .book-line .chapters {
-    gap: 12px;
-  }
-  .book-line .chapters button {
-    font-size: 12px;
-  }
-}
-@media (max-width: 1220px) {
-  .book-line .chapters [data-shortcut='alignment-room'] {
-    display: none;
-  }
-}
-@media (max-width: 1090px) {
-  .book-line .chapters [data-shortcut='scores-room'],
-  .book-line .chapters [data-shortcut='rosters-room'] {
-    display: none;
-  }
-}
-@media (max-width: 970px) {
-  .book-line .chapters .shortcut {
-    display: none;
-  }
-  .location {
-    display: inline-block;
-    font-size: 13px;
-  }
-  .book-line .chapters {
-    gap: 22px;
-  }
-}
-@media (max-width: 790px) {
-  .book-line .chapters {
-    padding: 3px 0 7px;
-    justify-content: center;
-  }
-  .book-line .chapters .shortcut {
-    display: none;
-  }
-  .chapters button {
-    padding: 4px 0;
-  }
+.toc-line[aria-current] b {
+  color: var(--book-action);
 }
 @media (max-width: 520px) {
   .toc-line {

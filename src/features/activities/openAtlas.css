@@ -6,10 +6,29 @@ dialog.oa[data-skin='paper'] {
   background: radial-gradient(ellipse at 73% 42%, #e0e9e5, transparent 59%), var(--oa-bg);
 }
 dialog.oa[data-skin='night'] {
-  --oa-panel: #081b2c;
-  --oa-bg: #061522;
-  background:
-    radial-gradient(ellipse 61% 60% at 67% 43%, #16374b, #0a2134 51%, transparent 98%), var(--oa-bg);
+  --oa-bg: #070b0f;
+  --oa-panel:#0b1117;
+  --oa-ink:#eaf0f1;
+  --oa-faint:#8da2b1;
+  --oa-muted:#a8b8c4;
+  --oa-line:#263643;
+  --oa-grid:#20313a;
+  --oa-soft:#101a22;
+  --oa-hover:#182631;
+  --oa-pine:#9bc5d4;
+  --oa-accent:#ff725b;
+  --oa-accent-fill:#ff725b;
+  --oa-accent-soft:#3a211c;
+  --oa-blue:#ff846d;
+  --oa-blue-soft:#392321;
+  --oa-added:#ff8b74;
+  --oa-old:#9cc6d4;
+  --oa-other:#577889;
+  --oa-extra:#ff876c;
+  --oa-action:#b5d7e1;
+  --oa-track:#23313a;
+  --oa-radius:0px;
+  background:var(--oa-bg);
 }
 dialog.oa[data-skin] .oa-header {
   background: transparent;
@@ -85,12 +104,7 @@ dialog.oa .oa-hrow {
   font-size: 12px;
   font-weight: 440;
 }
-.oa .oa-header nav button[aria-pressed='true']::after {
-  height: 2px;
-  left: 27%;
-  right: 27%;
-  bottom: 10%;
-}
+.oa .oa-header nav button[aria-pressed='true']::after { display:none }
 .oa .oa-header nav button[aria-pressed='true'] {
   color: var(--oa-accent);
 }
@@ -100,8 +114,7 @@ dialog.oa .oa-hrow {
   line-height: 1.14;
 }
 .oa .oa-pins button {
-  text-decoration-line: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
 .oa .oa-pins + .oa-stage {
   margin-top: 0;
@@ -135,8 +148,20 @@ dialog.oa[data-skin='paper'] .oa-stage .ocean-map {
 }
 dialog.oa[data-skin='night'] .oa-stage .ocean-map {
   --map-dots: transparent;
-  --map-sea: #0b2336;
-  --map-shelf: #24718a80;
+  --map-sea:var(--oa-bg);
+  --map-high:#1d323e;
+  --map-low:#111e27;
+  --map-shore:#819aaa;
+  --map-text:var(--oa-ink);
+  --map-type:var(--oa-muted);
+  --map-line:#9ebdca;
+  --map-lead:var(--oa-accent);
+  --map-focus:#ff9882;
+  --map-node:#c4d4de;
+  --map-rim:var(--oa-bg);
+  --map-node-text:var(--oa-bg);
+  --map-control:#0b1117ec;
+  background:transparent;
 }
 .oa-stage .ocean-map .map-toggle,
 .oa-stage .ocean-map .zoom,
@@ -150,8 +175,7 @@ dialog.oa[data-skin='night'] .oa-stage .ocean-map {
   color: var(--oa-accent);
   background: transparent;
   font-weight: 690;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration: none;
 }
 .oa-stage .ocean-map .zoom {
   background: color-mix(in srgb, var(--oa-bg) 72%, transparent);

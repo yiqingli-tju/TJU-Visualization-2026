@@ -25,6 +25,7 @@ class CleanMC2Test(unittest.TestCase):
                             "--zip", str(ARCHIVE), "--out", out], check=True, stdout=subprocess.PIPE)
             cls.tables = json.loads((Path(out) / "mc2_clean.json").read_text(encoding="utf-8"))
             cls.basemap = json.loads((Path(out) / "basemap.json").read_text(encoding="utf-8"))
+            cls.roads = json.loads((Path(out) / "roads.json").read_text(encoding="utf-8"))
             cls.csv_rows = {}
             for name in ("trips", "visits", "meetings"):
                 with (Path(out) / (name + ".csv")).open(encoding="utf-8", newline="") as f:
@@ -33,6 +34,7 @@ class CleanMC2Test(unittest.TestCase):
         with ZipFile(ARCHIVE) as z:
             graph = json.loads(z.read("MC2_release/journalist.json"))
             cls.raw_map = json.loads(z.read("MC2_release/oceanus_map.geojson"))
+            cls.raw_roads = json.loads(z.read("MC2_release/road_map.json"))
         cls.nodes = {n["id"]: n for n in graph["nodes"]}
         times = defaultdict(list)
         cls.person = {}
@@ -70,6 +72,19 @@ class CleanMC2Test(unittest.TestCase):
             if p["lon"] is None:
                 continue
             self.assertTrue(west <= p["lon"] <= east and south <= p["lat"] <= north, p["place_id"])
+
+    def test_road_endpoints(self):
+        raw = self.raw_roads
+        nodes, pairs = self.roads["nodes"], self.roads["links"]
+        self.assertEqual((len(nodes), len(raw["links"]), len(pairs)), (2664, 3420, 3397))
+        self.assertCountEqual(map(tuple, nodes), [(str(n["id"]), round(n["longitude"], 7),
+                               round(n["latitude"], 7)) for n in raw["nodes"]])
+        expected = {frozenset((str(e["source"]), str(e["target"]))) for e in raw["links"]}
+        self.assertEqual({frozenset((nodes[i][0], nodes[j][0])) for i, j in pairs}, expected)
+        locs = {n[0]: n[1:] for n in nodes}
+        for p in self.tables["places"]:
+            if not p["coords_missing"]:
+                self.assertEqual(locs[p["place_id"]], [p["lon"], p["lat"]])
 
     def test_csv_matches_json(self):
         def cell(v):

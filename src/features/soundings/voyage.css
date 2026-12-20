@@ -1,0 +1,580 @@
+.soundings {
+  --desk-side: clamp(16px, 4.1%, 76px);
+  --desk-faint: #637870;
+  --desk-dim: #668187;
+  --desk-haze: color-mix(in srgb, var(--book-bg) 92%, transparent);
+  --desk-key: var(--book-action);
+  position: relative;
+  width: min(100%, 1620px);
+  isolation: isolate;
+  margin: 0 auto;
+  color: var(--book-ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: var(--book-top, 60px);
+}
+[data-skin='night'] .soundings {
+  --desk-faint: #8fa8b7;
+  --desk-dim: #8aa8b7;
+}
+.soundings button:focus-visible,
+:where(.soundings) .log-sheet :focus-visible {
+  outline: 1.5px solid var(--book-action);
+  outline-offset: 4px;
+}
+.soundings button:hover {
+  color: var(--book-action);
+}
+:where(.soundings) .sr-desk {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:where(.soundings) .voyage {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:where(.soundings) .water-stage,
+:where(.soundings) .hearing-stage {
+  position: relative;
+  height: clamp(568px, calc(100svh - var(--book-top, 64px) - 76px), min(84vw, 878px));
+  width: 100%;
+}
+:where(.soundings) .water-stage {
+  touch-action: none;
+  cursor: grab;
+}
+:where(.soundings) .voyage.is-moving .water-stage,
+:where(.soundings) .voyage.is-moving button {
+  cursor: grabbing;
+}
+:where(.soundings) .traces-ink {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+:where(.soundings) .pin,
+:where(.soundings) .visit-column {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:where(.soundings) .pin-dot {
+  fill: var(--book-ink);
+  stroke: var(--book-bg);
+  stroke-width: 1.5;
+}
+:where(.soundings) .pin-focus,
+:where(.soundings) .guide-arc,
+:where(.soundings) .site-leads path,
+:where(.soundings) .group-bracket path,
+:where(.soundings) .plumb,
+:where(.soundings) .source-note path,
+:where(.soundings) .minute-ticks,
+:where(.soundings) .km path,
+:where(.soundings) .echo {
+  fill: none;
+  stroke: var(--book-action);
+  stroke-width: 1;
+}
+:where(.soundings) .pin.active .pin-dot,
+:where(.soundings) .pin:hover .pin-dot {
+  fill: var(--book-action);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--book-action) 56%, transparent));
+}
+:where(.soundings) .pin.outlined .pin-dot {
+  fill: var(--book-bg);
+  stroke: var(--book-action);
+}
+:where(.soundings) .site-leads {
+  opacity: 0.88;
+  pointer-events: none;
+}
+:where(.soundings) .site-leads path {
+  stroke-width: 0.85;
+}
+:where(.soundings) .km text {
+  fill: var(--book-ink);
+  font: 11px var(--book-mono);
+}
+:where(.soundings) .km rect {
+  fill: var(--book-bg);
+  opacity: 0.9;
+}
+:where(.soundings) .km path {
+  stroke: var(--book-ink);
+}
+:where(.soundings) .guide-arc,
+:where(.soundings) .minute-ticks,
+:where(.soundings) .plumb,
+:where(.soundings) .group-bracket path {
+  stroke: var(--desk-faint);
+}
+:where(.soundings) .group-bracket.active path,
+:where(.soundings) .visit-column.active .plumb,
+:where(.soundings) .source-note path {
+  stroke: var(--book-action);
+}
+:where(.soundings) .needle,
+:where(.soundings) .group-bracket .needle,
+:where(.soundings) .source-note text {
+  fill: var(--book-action);
+  font-size: 12px;
+}
+:where(.soundings) .source-note text {
+  font-weight: 500;
+}
+:where(.soundings) .plumb {
+  stroke-dasharray: 2 4;
+}
+:where(.soundings) .minute-ticks {
+  opacity: 0.65;
+  stroke-width: 0.75;
+}
+:where(.soundings) .source-dot path {
+  fill: none;
+  stroke-width: 1.3;
+  stroke: var(--desk-faint);
+}
+:where(.soundings) .source-dot.edge .sample {
+  fill: var(--book-ink);
+}
+:where(.soundings) .source-dot.node .sample {
+  stroke-width: 1.55;
+  stroke: var(--book-ink);
+  fill: var(--book-bg);
+}
+:where(.soundings) .visit-column:is(.active, :hover) .edge .sample {
+  fill: var(--book-action);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--book-action) 55%, transparent));
+}
+:where(.soundings) .visit-column:is(.active, :hover) .node .sample {
+  stroke: var(--book-action);
+}
+:where(.soundings) .visit-column.brushed .edge .sample {
+  stroke: var(--book-tide);
+  stroke-width: 2;
+}
+:where(.soundings) .voyage-identity {
+  position: absolute;
+  top: 2%;
+  left: var(--desk-side);
+  cursor: auto;
+}
+:where(.soundings) .trip-stepper {
+  display: flex;
+  align-items: center;
+  margin-left: -9px;
+  gap: 3px;
+}
+:where(.soundings) .trip-stepper button {
+  min-height: 34px;
+  min-width: 28px;
+  color: var(--book-muted);
+}
+:where(.soundings) .trip-stepper button:disabled {
+  opacity: 0.26;
+}
+:where(.soundings) .trip-stepper .trip-title,
+:where(.soundings) .trip-title small {
+  font: 500 clamp(12px, 1vw, 15px) / 1.2 var(--book-mono);
+  color: var(--book-muted);
+  letter-spacing: 0.015em;
+}
+:where(.soundings) .trip-stepper .trip-title small {
+  margin-left: 7px;
+  font-size: 0.94em;
+}
+:where(.soundings) .clock-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font:
+    340 clamp(55px, min(7vw, 10.5vh), 105px) / 1.14 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.048em;
+  transition: font-size 0.45s;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 3px 0 0 -0.035em;
+}
+:where(.soundings) .is-open .clock-face {
+  font-size: clamp(41px, 4.7vw, 62px);
+}
+:where(.soundings) .clock-face b {
+  font: 540 0.22em/1.4 sans-serif;
+  color: var(--book-action);
+  letter-spacing: 0.02em;
+}
+:where(.soundings) .time-roll-enter-active,
+:where(.soundings) .time-roll-leave-active {
+  transition:
+    transform 0.27s ease-out,
+    opacity 0.23s;
+}
+:where(.soundings) .time-roll-leave-active {
+  position: absolute;
+}
+:where(.soundings) .time-roll-leave-to {
+  opacity: 0;
+  transform: translateY(-56%);
+}
+:where(.soundings) .time-roll-enter-from {
+  opacity: 0;
+  transform: translateY(55%);
+}
+:where(.soundings) .clock-note {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  color: var(--book-muted);
+  font-size: clamp(12px, 1vw, 15px);
+  margin-top: 4px;
+}
+:where(.soundings) .clock-note span:first-child {
+  color: var(--book-action);
+  font-weight: 540;
+}
+:where(.soundings) .visit-site {
+  position: absolute;
+  transform: translateY(-50%);
+  left: var(--desk-side);
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: clamp(13px, 1.25vw, 18px);
+  white-space: nowrap;
+  font-weight: 480;
+}
+:where(.soundings) .visit-site span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.soundings) .visit-site small {
+  flex: none;
+  font: 450 clamp(11px, 0.95vw, 14px) var(--book-mono);
+  color: var(--book-muted);
+}
+:where(.soundings) .visit-site.reverse {
+  right: var(--desk-side);
+  left: auto;
+  justify-content: flex-end;
+}
+:where(.soundings) .archive-panel {
+  position: absolute;
+  right: var(--desk-side);
+  top: 4.4%;
+  width: clamp(224px, 29%, 392px);
+  cursor: default;
+}
+:where(.soundings) .lift-sources,
+:where(.soundings) .source-stream,
+:where(.soundings) .stream-heading,
+:where(.soundings) .moment,
+:where(.soundings) .unit-note,
+:where(.soundings) .unit-summary {
+  position: absolute;
+  transform: translateY(-50%);
+  left: var(--desk-side);
+}
+:where(.soundings) .lift-sources {
+  font-weight: 450;
+  cursor: ns-resize;
+  gap: 9px;
+  font-size: clamp(13px, 1.04vw, 16px);
+  min-height: 46px;
+  touch-action: none;
+  letter-spacing: 0.04em;
+  z-index: 1;
+}
+:where(.soundings) .lift-sources svg {
+  width: 28px;
+  height: 32px;
+  stroke: var(--book-action);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+:where(.soundings) .lift-sources path:first-child {
+  fill: color-mix(in srgb, var(--book-action) 16%, transparent);
+}
+:where(.soundings) .stream-heading,
+:where(.soundings) .source-stream {
+  display: grid;
+  grid-template-columns: minmax(122px, 30%) 1fr 12%;
+  font-size: clamp(12px, 0.89vw, 14px);
+  align-items: center;
+  gap: 0;
+  text-align: right;
+}
+:where(.soundings) .stream-heading span:nth-child(2),
+:where(.soundings) .stream-days {
+  text-align: center;
+}
+:where(.soundings) .stream-heading,
+:where(.soundings) .unit-summary,
+:where(.soundings) .unit-note {
+  font-size: clamp(11px, 0.95vw, 14px);
+  color: var(--book-muted);
+  white-space: nowrap;
+}
+:where(.soundings) .source-stream {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: opacity 0.19s;
+  touch-action: none;
+  font: 500 clamp(13px, 1.04vw, 17px) var(--book-mono);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+:where(.soundings) .source-stream b {
+  font-size: 1.16em;
+  font-weight: 520;
+}
+:where(.soundings) .source-stream:hover .material-label,
+:where(.soundings) .source-stream.lit {
+  color: var(--book-action);
+}
+:where(.soundings) .source-stream.dim,
+:where(.soundings) .visit-column.dim {
+  opacity: 0.26;
+}
+:where(.soundings) .source-stream .trip-count {
+  margin-left: auto;
+}
+:where(.soundings) .source-stream .material-label small {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  display: block;
+  font: 450 11px/1.5 system-ui;
+  color: var(--book-muted);
+}
+:where(.soundings) .source-stream:has(.stream-count) {
+  display: grid;
+}
+:where(.soundings) .source-stream .material-label {
+  position: absolute;
+  left: 0;
+}
+:where(.soundings) .source-stream .stream-count {
+  grid-column: 1;
+  text-align: right;
+}
+:where(.soundings) .source-stream .stream-days {
+  grid-column: 2/4;
+  font: 450 12px system-ui;
+  color: var(--book-muted);
+  padding: 0 6%;
+}
+:where(.soundings) .source-stream:has(.stream-count) .trip-count {
+  grid-column: 4;
+  text-align: right;
+}
+:where(.soundings) .source-stream:has(.stream-count),
+:where(.soundings) .stream-heading {
+  grid-template-columns: max(126px, 31%) 27% 1fr 12%;
+  gap: 0;
+}
+:where(.soundings) .stream-heading span:nth-child(2) {
+  grid-column: 2/4;
+}
+:where(.soundings) .moment {
+  transform: translate(-50%, -50%);
+  height: 40px;
+  min-width: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  font: 500 clamp(13px, 1.06vw, 16px) / 1.3 var(--book-mono);
+  letter-spacing: -0.02em;
+  color: var(--book-muted);
+  touch-action: none;
+}
+:where(.soundings) .moment small {
+  font-size: 10px;
+  position: absolute;
+  top: calc(50% + 9px);
+  color: inherit;
+}
+:where(.soundings) .moment[aria-pressed='true'] {
+  color: var(--book-action);
+  font-weight: 680;
+}
+:where(.soundings) .moment {
+  height: 29px;
+}
+:where(.soundings) .moment.staggered {
+  height: 21px;
+}
+:where(.soundings) .moment:has(small) small {
+  font-size: 9px;
+}
+:where(.soundings) .compact .moment {
+  height: 21px;
+}
+@media (max-width: 385px) {
+  :where(.soundings) .compact .moment {
+    font-size: 10.5px;
+    min-width: 32px;
+  }
+}
+:where(.soundings) .voyage.compact .water-stage {
+  height: clamp(495px, calc(100svh - var(--book-top, 56px) - 245px), 635px);
+}
+:where(.soundings) .compact .voyage-identity {
+  top: 1.2%;
+}
+:where(.soundings) .compact .trip-stepper {
+  gap: 0;
+}
+:where(.soundings) .compact .trip-stepper button {
+  min-width: 22px;
+  min-height: 30px;
+}
+:where(.soundings) .compact .trip-title,
+:where(.soundings) .compact .trip-title small {
+  font-size: 11px;
+}
+:where(.soundings) .compact .clock-face {
+  font-size: clamp(35px, 7.8vw, 49px);
+}
+:where(.soundings) .compact .clock-note {
+  font-size: 11px;
+}
+:where(.soundings) .compact .visit-site {
+  font-size: clamp(11px, 2.9vw, 13px);
+  gap: 4px;
+}
+:where(.soundings) .compact .source-stream {
+  font-size: 12px;
+}
+:where(.soundings) .compact .moment {
+  font-size: 11.5px;
+  min-width: 38px;
+}
+:where(.soundings) .compact .lift-sources {
+  font-size: 12px;
+  gap: 6px;
+}
+:where(.soundings) .compact .lift-sources svg {
+  width: 22px;
+}
+:where(.soundings) .compact .unit-summary {
+  font-size: 10px;
+  top: 94% !important;
+}
+:where(.soundings) .voyage .mobile-days {
+  width: auto;
+  margin: 0 var(--desk-side) 16px;
+}
+@media (max-width: 830px) {
+  :where(.soundings) .unit-note {
+    font-size: 11px;
+  }
+  :where(.soundings) .unit-summary {
+    font-size: 10.5px;
+  }
+  :where(.soundings) .source-stream:has(.stream-count),
+  :where(.soundings) .stream-heading {
+    grid-template-columns: 120px 25% 1fr 11%;
+  }
+}
+@media (max-width: 480px) {
+  .soundings .voyage .unit-summary {
+    top: 97% !important;
+  }
+  :where(.soundings) .trip-stepper .trip-title small {
+    margin-left: 0;
+  }
+  :where(.soundings) .compact .clock-note {
+    max-width: 110px;
+  }
+  :where(.soundings) .compact .visit-site.reverse {
+    font-size: 10.5px;
+  }
+  :where(.soundings) .compact .source-stream {
+    font-size: 11px;
+  }
+  :where(.soundings) .compact .source-stream b {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  :where(.soundings) .water-stage {
+    touch-action: pan-y;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .soundings * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+:where(.soundings) .unit-summary span {
+  display: block;
+  line-height: 1.7;
+}
+:where(.soundings) .label-ticks {
+  stroke: var(--desk-faint);
+  fill: none;
+  stroke-width: 0.75;
+  opacity: 0.56;
+  pointer-events: none;
+}
+:where(.soundings) .moment.staggered {
+  height: 22px;
+}
+:where(.soundings) .moment.staggered span {
+  background: var(--book-bg);
+  padding-inline: 1px;
+}
+:where(.soundings) .compact .unit-summary {
+  top: 93% !important;
+  max-width: 80px;
+}
+:where(.soundings) .compact .unit-summary span {
+  font-size: 9px;
+}
+@media (max-width: 365px) {
+  :where(.soundings) .compact .moment {
+    font-size: 10.5px;
+    min-width: 31px;
+  }
+  .soundings .voyage.compact .unit-summary {
+    top: 93% !important;
+  }
+}
+
+:where(.soundings) .chart-locator {
+  pointer-events: none;
+  fill: var(--book-muted);
+  font-size: 12px;
+}
+:where(.soundings) .chart-locator path {
+  stroke: var(--desk-faint);
+  stroke-width: 0.7;
+  opacity: 0.7;
+}
+:where(.soundings) .source-dot,
+:where(.soundings) .source-stream {
+  transition: opacity 0.2s ease-out;
+}
+
+:where(.soundings) .inset-note {
+  font-size: 11px;
+  fill: var(--book-muted);
+  pointer-events: none;
+}

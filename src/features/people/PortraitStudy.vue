@@ -1,4 +1,5 @@
 <script setup lang="ts">
+defineProps<{sampling?:boolean}>()
 import { computed } from 'vue'
 import { useInvestigation } from '../../shared/store'
 import { getEvidence } from '../../shared/data'
@@ -103,7 +104,7 @@ function seeMeeting() {
 }
 </script>
 <template>
-  <section id="people-room" class="study" aria-label="Q4 个人画像">
+  <section v-if="!sampling" id="people-room" class="study" aria-label="Q4 个人画像">
     <header class="story-head">
       <div>
         <div class="chapter-tag">Q4　/　个人画像</div>
@@ -200,7 +201,7 @@ function seeMeeting() {
       ><button class="story-action" @click="emit('voices')">从理由网络核查原话 ↓</button>
     </div>
   </section>
-  <MissingRanks @inspect="seeLoss" @atlas="emit('atlas')" />
+  <MissingRanks v-else @inspect="seeLoss" @atlas="emit('atlas')" />
 </template>
 <style scoped>
 .profile {

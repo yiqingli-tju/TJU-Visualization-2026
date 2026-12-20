@@ -6,6 +6,19 @@ import { sourceName, sectorName, topicName, signed, zoneName } from '../labels'
 import { getEvidence, visible } from '../data'
 import type { Source } from '../types'
 const store = useInvestigation()
+const emit = defineEmits<{ desk: [] }>()
+function inspectInDesk() {
+  const row = record.value
+  if (!row) return
+  store.change('在工作台查看 ' + row.person + ' 的' + (row.kind === 'trip' ? '行程' : '表态'), {
+    focus: row.person,
+    tab: row.kind,
+    recordId: row.id,
+    search: '',
+    highlight: [{ kind: row.kind, id: row.id }],
+  })
+  emit('desk')
+}
 const record = computed(() => store.selected)
 const context = computed(() => store.detailQuery.source)
 const item = computed(() =>
@@ -47,6 +60,7 @@ const inclusion = computed(() => {
       <div class="between record-title">
         <strong>{{ record.person }}</strong>
         <div class="row">
+          <button class="plain" @click="inspectInDesk" data-evidence-desk>工作台对照 ↑</button>
           <button
             class="plain"
             data-testid="highlight-record"

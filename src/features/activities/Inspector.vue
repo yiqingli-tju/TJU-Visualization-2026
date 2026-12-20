@@ -6,6 +6,12 @@ import { shortName, sourceName, zoneName } from '../../shared/labels'
 import { dateLabel, fmt, useAtlas, zoneColor } from './atlas'
 import Distribution from './Distribution.vue'
 const a = useAtlas()
+const emit = defineEmits<{desk:[]}>()
+function compareTrip() {
+  if (!trip.value) return
+  if (a.state.recordId !== trip.value.trip.trip_id) a.openTrip(trip.value)
+  emit('desk')
+}
 const root = ref<HTMLElement>()
 const term = ref('')
 const placeId = computed(() => (a.pane.kind === 'place' ? a.pane.id : null))
@@ -128,6 +134,7 @@ watch(
           </button>
         </div>
         <div class="oa-empty" v-if="!trip.visits.length">行程可见，当前材料没有到访记录。</div>
+        <button class="oa-link compare-trip" @click="compareTrip" data-return-trip>在工作台对照本趟三份来源 <ArrowUpRight/></button>
         <details class="trace">
           <summary>记录 ID 与原始时间</summary>
           <p>{{ trip.trip.date_raw }} · {{ trip.trip.start_raw }} — {{ trip.trip.end_raw }}</p>
@@ -377,6 +384,7 @@ watch(
 .trip-time button {
   margin-right: 8px;
 }
+.compare-trip { margin:12px 0; }
 .instant {
   position: relative;
   padding: 4px 0 7px 15px;

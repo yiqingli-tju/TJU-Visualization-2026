@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { X } from '@lucide/vue'
 defineProps<{ title: string }>()
+const emit = defineEmits<{ closed: [] }>()
 const panel = ref<HTMLDialogElement>()
 function open() {
   panel.value?.showModal()
@@ -13,7 +14,7 @@ defineExpose({ open, close })
 </script>
 
 <template>
-  <dialog ref="panel" :aria-label="title" @click.self="close">
+  <dialog class="case-dialog" ref="panel" @close="emit('closed')" :aria-label="title" @click.self="close">
     <div class="modal">
       <div class="between">
         <h2>{{ title }}</h2>
